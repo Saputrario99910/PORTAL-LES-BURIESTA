@@ -239,6 +239,115 @@ function handleMaterialAction(action, data) {
   return { status: "success", materials: materials };
 }
 
+// Unggahan ke Google Drive. ID folder induk diisi di
+// Project Settings > Script Properties dengan nama DRIVE_FOLDER_ID.
+var MAX_IMAGE_CHARS = 4000000; // sekitar 3 MB gambar
+
+function getUploadFolder(name) {
+  var rootId = PropertiesService.getScriptProperties().getProperty("DRIVE_FOLDER_ID");
+  if (!rootId) throw new Error("DRIVE_FOLDER_ID belum diisi di Script Properties.");
+  // Boleh diisi ID saja atau link folder lengkap
+  var fromLink = /folders\/([\w-]+)/.exec(rootId);
+  var root = DriveApp.getFolderById(fromLink ? fromLink[1] : rootId.trim());
+  // Cocokkan tanpa membedakan huruf besar/kecil agar tidak muncul folder ganda
+  var folders = root.getFolders();
+  while (folders.hasNext()) {
+    var folder = folders.next();
+    if (folder.getName().toLowerCase() === name.toLowerCase()) return folder;
+  }
+  return root.createFolder(name);
+}
+
+// Jalankan sekali dari editor untuk memberi izin Drive dan membuat sub-folder
+function setupDrive() {
+  getUploadFolder("Foto Kegiatan");
+  getUploadFolder("Bukti Pembayaran");
+}
+
+function getLogSheet(name, header) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName(name);
+  if (!sheet) {
+    sheet = ss.insertSheet(name);
+    sheet.appendRow(header);
+    sheet.getRange(1, 1, 1, header.length).setFontWeight("bold");
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+// Awalan = + - @ diberi tanda petik agar tidak dianggap rumus
+function cleanCell(v) {
+  var text = String(v || "").trim().slice(0, 300);
+  return /^[=+\-@]/.test(text) ? "'" + text : text;
+}
+
+function findStudent(token) {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Data Akun Siswa");
+  if (!sheet || !token) return null;
+  var rows = sheet.getDataRange().getDisplayValues().slice(1);
+  for (var i = 0; i < rows.length; i++) {
+    if (rows[i][1].trim() === token) return { token: token, name: rows[i][2] };
+  }
+  return null;
+}
+
+function saveImage(folderName, dataUrl, fileName) {
+  var match = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+\/=]+)$/.exec(String(dataUrl || ""));
+  if (!match || match[2].length > MAX_IMAGE_CHARS) {
+    throw new Error("File harus berupa foto dengan ukuran maksimal 3 MB.");
+  }
+  var safeName = String(fileName).replace(/[^\w .-]/g, "").slice(0, 80) + "." + match[1];
+  var blob = Utilities.newBlob(Utilities.base64Decode(match[2]), "image/" + match[1], safeName);
+  return getUploadFolder(folderName).createFile(blob);
+}
+
+function handleUploadAction(action, data) {
+  var student = findStudent(String(data.token || "").trim());
+  if (!student) return { status: "error", message: "Data siswa tidak ditemukan." };
+
+  var galleryHeader = ["Tanggal", "Token", "Nama Siswa", "Keterangan", "ID File"];
+  var now = new Date();
+  var stamp = Utilities.formatDate(now, "Asia/Jakarta", "yyyyMMdd-HHmmss");
+
+  if (action === "list_gallery") {
+    var photos = getLogSheet("Foto Kegiatan", galleryHeader).getDataRange().getDisplayValues().slice(1)
+      .filter(function (r) { return r[1].trim() === student.token && r[4]; })
+      .map(function (r) { return { date: r[0], caption: r[3], file_id: r[4] }; })
+      .reverse();
+    return { status: "success", photos: photos };
+  }
+
+  if (action === "upload_photo") {
+    var photo = saveImage("Foto Kegiatan", data.image, stamp + " " + student.name);
+    // Foto kegiatan harus bisa tampil di HP wali murid walau folder induk ditutup
+    // Drive bisa menolak ini; foto tetap mengikuti akses folder induk
+    try {
+      photo.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    } catch (err) {
+      console.warn("Gagal mengatur akses foto: " + err);
+    }
+    getLogSheet("Foto Kegiatan", galleryHeader).appendRow([
+      Utilities.formatDate(now, "Asia/Jakarta", "dd/MM/yyyy"),
+      student.token, student.name, cleanCell(data.caption), photo.getId()
+    ]);
+    return { status: "success" };
+  }
+
+  // upload_proof: akses file mengikuti folder induk
+  var proof = saveImage("Bukti Pembayaran", data.image, stamp + " " + student.name);
+  getLogSheet("Bukti Pembayaran", [
+    "Waktu", "Token", "Nama Siswa", "Periode", "Nominal (Rp)",
+    "Tanggal Transfer", "4 Digit Rekening", "Nama Pengirim", "Link Bukti"
+  ]).appendRow([
+    Utilities.formatDate(now, "Asia/Jakarta", "dd/MM/yyyy HH:mm"),
+    student.token, student.name, cleanCell(data.period), cleanCell(data.amount),
+    cleanCell(data.transfer_date), cleanCell(data.sender_last4), cleanCell(data.sender_name),
+    proof.getUrl()
+  ]);
+  return { status: "success" };
+}
+
 function doPost(e) {
   try {
     var rawData = e.postData.contents;
@@ -265,6 +374,11 @@ function doPost(e) {
     // MATERI PELAJARAN (opsional)
     if (action === "list_materials" || action === "add_material") {
       return jsonResponse(handleMaterialAction(action, data));
+    }
+
+    // FOTO KEGIATAN & BUKTI PEMBAYARAN (Google Drive)
+    if (action === "upload_photo" || action === "list_gallery" || action === "upload_proof") {
+      return jsonResponse(handleUploadAction(action, data));
     }
 
     // 2. CEK IDEMPOTENSI (Mencegah Baris Duplikat jika di-retry atau diklik ganda)

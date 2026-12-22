@@ -17,6 +17,7 @@ import {
   ChevronDown,
   Receipt,
 } from 'lucide-react';
+import { useSpreadsheetAuth, compressImage, uploadProof } from '../services/sheetsAuth.ts';
 
 interface TuitionTabProps {
   student: Student;
@@ -42,6 +43,8 @@ export const TuitionTab: React.FC<TuitionTabProps> = ({
     return new Date().toISOString().split('T')[0];
   });
   const [proofSenderLast4, setProofSenderLast4] = useState<string>('');
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState('');
   const [paymentSuccessMessage, setPaymentSuccessMessage] = useState<string>('');
   const [expandedRecordIds, setExpandedRecordIds] = useState<Record<string, boolean>>({});
 
@@ -121,6 +124,7 @@ export const TuitionTab: React.FC<TuitionTabProps> = ({
     setProofSenderLast4(record.sender_last4 || '');
     setShowPaymentModal(true);
     setPaymentSuccessMessage('');
+    setUploadError('');
   };
 
   // Buka modal khusus "Saya sudah transfer, mohon verifikasi"
@@ -180,15 +184,16 @@ export const TuitionTab: React.FC<TuitionTabProps> = ({
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setUploadedFile(reader.result as string);
-      };
-      reader.readAsDataURL(file);
+      compressImage(file)
+        .then((dataUrl) => {
+          setUploadedFile(dataUrl);
+          setUploadError('');
+        })
+        .catch((err) => setUploadError(err.message));
     }
   };
 
-  const handleSubmitProof = () => {
+  const handleSubmitProof = async () => {
     if (!selectedRecordForPayment) return;
 
     let formattedDate = proofTransferDate;
@@ -212,6 +217,31 @@ export const TuitionTab: React.FC<TuitionTabProps> = ({
         month: 'long',
         year: 'numeric',
       });
+    }
+
+    if (useSpreadsheetAuth) {
+      if (!uploadedFile?.startsWith('data:')) {
+        setUploadError('Silakan pilih foto bukti transfer terlebih dahulu.');
+        return;
+      }
+      setUploading(true);
+      setUploadError('');
+      try {
+        await uploadProof({
+          token: student.token,
+          image: uploadedFile,
+          period: selectedRecordForPayment.period,
+          amount: String(selectedRecordForPayment.amount),
+          transfer_date: formattedDate,
+          sender_last4: proofSenderLast4.trim(),
+          sender_name: senderName.trim(),
+        });
+      } catch (err) {
+        setUploadError(`Bukti belum terkirim: ${(err as Error).message}`);
+        return;
+      } finally {
+        setUploading(false);
+      }
     }
 
     const updated: TuitionRecord = {
@@ -840,6 +870,9 @@ export const TuitionTab: React.FC<TuitionTabProps> = ({
 
                   {/* Tombol Simpan & Konfirmasi */}
                   <div className="pt-2 space-y-2.5">
+                    {uploadError && (
+                      <p role="alert" className="text-sm font-bold text-rose-700">{uploadError}</p>
+                    )}
                     {(() => {
                       const isProofValid =
                         Boolean(uploadedFile) ||
@@ -849,12 +882,12 @@ export const TuitionTab: React.FC<TuitionTabProps> = ({
                       return (
                         <button
                           type="button"
-                          disabled={!isProofValid}
+                          disabled={!isProofValid || uploading}
                           onClick={handleSubmitProof}
                           className="w-full min-h-[50px] px-4 py-3 rounded-xl bg-blue-900 hover:bg-blue-950 active:bg-blue-800 disabled:opacity-50 disabled:cursor-not-allowed text-white font-black text-sm sm:text-base flex items-center justify-center gap-2 shadow-md transition-all active:scale-98"
                         >
                           <CheckCircle2 className="w-5 h-5 text-amber-400" />
-                          <span>Saya sudah transfer, mohon verifikasi</span>
+                          <span>{uploading ? 'Mengirim bukti...' : 'Saya sudah transfer, mohon verifikasi'}</span>
                         </button>
                       );
                     })()}

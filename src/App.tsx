@@ -9,7 +9,7 @@ import {
   courseBankAccounts,
   initialInstitutionConfig,
 } from './data/mockData.ts';
-import { useSpreadsheetAuth, getCachedStudents, fetchSheetStudents, fetchMaterials, LessonMaterial } from './services/sheetsAuth.ts';
+import { useSpreadsheetAuth, getCachedStudents, fetchSheetStudents, fetchMaterials, fetchGallery, LessonMaterial } from './services/sheetsAuth.ts';
 import { Student, TuitionRecord, InstitutionConfig } from './types/index.ts';
 import { StudentProfileHeader } from './components/StudentProfileHeader.tsx';
 import { TabNavigation, ActiveTabType } from './components/TabNavigation.tsx';
@@ -18,6 +18,7 @@ import { AppLockScreen } from './components/AppLockScreen.tsx';
 import { AttendanceTab } from './components/AttendanceTab.tsx';
 import { ExamResultsTab } from './components/ExamResultsTab.tsx';
 import { LearningPlanTab } from './components/LearningPlanTab.tsx';
+import type { GalleryItem } from './types/index.ts';
 import { GalleryTab } from './components/GalleryTab.tsx';
 import { TuitionTab } from './components/TuitionTab.tsx';
 import { ChildSwitcher } from './components/ChildSwitcher.tsx';
@@ -271,6 +272,20 @@ export default function App() {
   }, [isAuthenticated]);
   const classMaterials = materials.filter((m) => m.class_name === currentStudent.class_name);
 
+  // Foto kegiatan asli dari Drive (mode spreadsheet)
+  const [driveGallery, setDriveGallery] = useState<GalleryItem[]>([]);
+  useEffect(() => {
+    setDriveGallery([]);
+    if (!useSpreadsheetAuth || !isAuthenticated) return;
+    let active = true;
+    fetchGallery(currentStudent.token)
+      .then((items) => active && setDriveGallery(items))
+      .catch((e) => console.warn('Gagal memuat foto:', e));
+    return () => {
+      active = false;
+    };
+  }, [isAuthenticated, currentStudent.token]);
+
   // State Status Pembayaran Iuran
   const [tuitionRecords, setTuitionRecords] = useState<TuitionRecord[]>(() => {
     if (typeof window !== 'undefined') {
@@ -494,7 +509,7 @@ export default function App() {
           {activeTab === 'learning_plan' && (
             <LearningPlanTab materials={classMaterials} />
           )}
-          {activeTab === 'gallery' && <GalleryTab items={studentGallery} />}
+          {activeTab === 'gallery' && <GalleryTab items={driveGallery.length > 0 ? driveGallery : studentGallery} />}
           {activeTab === 'tuition' && (
             <TuitionTab
               student={currentStudent}

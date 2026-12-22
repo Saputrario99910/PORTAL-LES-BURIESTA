@@ -1,5 +1,11 @@
 import React, { useState } from 'react';
 import { AdminStudentOption } from '../../data/adminMockData.ts';
+import {
+  useSpreadsheetAuth,
+  getCachedStudents,
+  compressImage,
+  uploadPhoto,
+} from '../../services/sheetsAuth.ts';
 import { X, Upload, Image, Check, User, FileText } from 'lucide-react';
 
 interface UploadGalleryModalProps {
@@ -9,10 +15,15 @@ interface UploadGalleryModalProps {
 }
 
 export const UploadGalleryModal: React.FC<UploadGalleryModalProps> = ({
-  students,
+  students: sampleStudents,
   onClose,
   onSuccess,
 }) => {
+  // Mode spreadsheet: daftar siswa asli, id = token agar cocok dengan data di Drive
+  const students: AdminStudentOption[] = useSpreadsheetAuth
+    ? getCachedStudents().map((s) => ({ id: s.token, name: s.name, class_level: s.class_level }))
+    : sampleStudents;
+  const [saving, setSaving] = useState(false);
   const [selectedStudentId, setSelectedStudentId] = useState<string>(students[0]?.id || '');
   const [caption, setCaption] = useState<string>('');
   const [imagePreview, setImagePreview] = useState<string | null>(null);
@@ -21,16 +32,16 @@ export const UploadGalleryModal: React.FC<UploadGalleryModalProps> = ({
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setImagePreview(reader.result as string);
-        setError('');
-      };
-      reader.readAsDataURL(file);
+      compressImage(file)
+        .then((dataUrl) => {
+          setImagePreview(dataUrl);
+          setError('');
+        })
+        .catch((err) => setError(err.message));
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedStudentId) {
       setError('Silakan pilih nama siswa terlebih dahulu.');
@@ -42,6 +53,21 @@ export const UploadGalleryModal: React.FC<UploadGalleryModalProps> = ({
     }
 
     const student = students.find((s) => s.id === selectedStudentId);
+
+    if (useSpreadsheetAuth) {
+      if (!imagePreview) {
+        setError('Silakan pilih foto terlebih dahulu.');
+        return;
+      }
+      setSaving(true);
+      try {
+        await uploadPhoto(selectedStudentId, caption.trim(), imagePreview);
+      } catch (err) {
+        setError(`Gagal mengunggah: ${(err as Error).message}`);
+        setSaving(false);
+        return;
+      }
+    }
 
     onSuccess({
       studentId: selectedStudentId,
@@ -183,10 +209,11 @@ export const UploadGalleryModal: React.FC<UploadGalleryModalProps> = ({
             </button>
             <button
               type="submit"
+              disabled={saving}
               className="px-6 py-2.5 rounded-xl bg-blue-900 hover:bg-blue-950 text-white font-extrabold text-sm flex items-center gap-2 shadow-md transition-all active:scale-95"
             >
               <Check className="w-4 h-4 text-amber-400" />
-              <span>Simpan Foto</span>
+              <span>{saving ? 'Mengunggah...' : 'Simpan Foto'}</span>
             </button>
           </div>
         </form>

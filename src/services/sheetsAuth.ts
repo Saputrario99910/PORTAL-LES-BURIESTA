@@ -4,7 +4,7 @@
  */
 import { googleSheetsWebhookUrl, googleSheetsWebhookSecret } from '../lib/supabase.ts';
 import { mockStudents } from '../data/mockData.ts';
-import { Student } from '../types/index.ts';
+import { Student, GalleryItem } from '../types/index.ts';
 
 export const useSpreadsheetAuth =
   import.meta.env.VITE_PIN_SOURCE === 'spreadsheet' && Boolean(googleSheetsWebhookUrl);
@@ -80,4 +80,50 @@ export async function fetchMaterials(): Promise<LessonMaterial[]> {
 
 export async function addMaterial(className: string, title: string, description: string): Promise<void> {
   await callSheet('add_material', { class_name: className, title, description });
+}
+
+/** Perkecil foto HP sebelum diunggah (sisi terpanjang 1600px, JPEG) */
+export function compressImage(file: File, maxSize = 1600): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      const ctx = canvas.getContext('2d')!;
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      resolve(canvas.toDataURL('image/jpeg', 0.8));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('File foto tidak bisa dibaca.'));
+    };
+    img.src = url;
+  });
+}
+
+export async function uploadPhoto(token: string, caption: string, image: string): Promise<void> {
+  await callSheet('upload_photo', { token, caption, image });
+}
+
+export async function uploadProof(data: Record<string, string>): Promise<void> {
+  await callSheet('upload_proof', data);
+}
+
+export async function fetchGallery(token: string): Promise<GalleryItem[]> {
+  const result = await callSheet('list_gallery', { token });
+  return result.photos.map((p: { date: string; caption: string; file_id: string }) => ({
+    id: p.file_id,
+    student_id: token,
+    title: p.caption,
+    date: p.date,
+    caption: p.caption,
+    category: 'Kegiatan Kelas',
+    image_url: `https://drive.google.com/thumbnail?id=${encodeURIComponent(p.file_id)}&sz=w1600`,
+  }));
 }
