@@ -48,7 +48,7 @@ CREATE OR REPLACE FUNCTION public.verify_student_pin(
 RETURNS JSONB
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = public, extensions, pg_temp
 AS $$
 DECLARE
     v_student RECORD;
@@ -105,7 +105,7 @@ CREATE OR REPLACE FUNCTION public.update_student_pin(
 RETURNS JSONB
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = public, extensions, pg_temp
 AS $$
 DECLARE
     v_student RECORD;

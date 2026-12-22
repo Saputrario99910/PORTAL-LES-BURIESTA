@@ -5,6 +5,7 @@ import {
   logSyncError,
 } from '../lib/supabase.ts';
 export { logSyncError };
+import { useSpreadsheetAuth, sheetPinRequest } from './sheetsAuth.ts';
 import {
   Student,
   AttendanceRecord,
@@ -53,6 +54,10 @@ export async function verifyStudentPin(
   token: string,
   pin: string
 ): Promise<{ success: boolean; message: string }> {
+  if (useSpreadsheetAuth) {
+    return sheetPinRequest('verify_pin', { token, pin });
+  }
+
   if (isSupabaseConfigured && supabase) {
     try {
       const { data, error } = await supabase.rpc('verify_student_pin', {
@@ -106,6 +111,10 @@ export async function updateStudentPin(
   oldPin: string,
   newPin: string
 ): Promise<{ success: boolean; message: string }> {
+  if (useSpreadsheetAuth) {
+    return sheetPinRequest('update_pin', { token, old_pin: oldPin, new_pin: newPin });
+  }
+
   if (isSupabaseConfigured && supabase) {
     try {
       const { data, error } = await supabase.rpc('update_student_pin', {

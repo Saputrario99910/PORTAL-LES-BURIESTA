@@ -10,6 +10,7 @@ import {
   courseBankAccounts,
   initialInstitutionConfig,
 } from './data/mockData.ts';
+import { useSpreadsheetAuth, getCachedStudents, fetchSheetStudents } from './services/sheetsAuth.ts';
 import { Student, TuitionRecord, InstitutionConfig } from './types/index.ts';
 import { StudentProfileHeader } from './components/StudentProfileHeader.tsx';
 import { TabNavigation, ActiveTabType } from './components/TabNavigation.tsx';
@@ -85,18 +86,21 @@ export default function App() {
     setShowConfigModal(false);
   };
 
+  // Daftar siswa: dari spreadsheet (mode sementara) atau data bawaan
+  const [students, setStudents] = useState<Student[]>(getCachedStudents);
+
   // Siswa Aktif (Identifikasi dari parameter ?token= atau sesi aktif)
   const [currentStudent, setCurrentStudent] = useState<Student>(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
       const token = params.get('token');
       if (token) {
-        const found = mockStudents.find((s) => s.token === token);
+        const found = students.find((s) => s.token === token);
         if (found) return found;
       }
       const activeId = localStorage.getItem('rbe_active_student_id');
       if (activeId) {
-        const found = mockStudents.find((s) => s.id === activeId);
+        const found = students.find((s) => s.id === activeId);
         if (found) return found;
       }
       const savedAvatar = localStorage.getItem('rbe_student_avatar_std_01');
@@ -104,13 +108,30 @@ export default function App() {
       localStorage.removeItem('rbe_student_pin_std_01');
       if (savedAvatar) {
         return {
-          ...mockStudents[0],
+          ...students[0],
           avatar_url: savedAvatar,
         };
       }
     }
-    return mockStudents[0];
+    return students[0];
   });
+
+  useEffect(() => {
+    if (!useSpreadsheetAuth) return;
+    fetchSheetStudents()
+      .then((list) => {
+        if (list.length === 0) return;
+        setStudents(list);
+        const token = new URLSearchParams(window.location.search).get('token');
+        setCurrentStudent(
+          (prev) =>
+            list.find((s) => s.token === token) ||
+            list.find((s) => s.token === prev.token) ||
+            list[0]
+        );
+      })
+      .catch((e) => console.warn('Gagal memuat daftar siswa dari spreadsheet:', e));
+  }, []);
 
   // Daftar ID Siswa yang Terhubung / Unlocked di HP Ini (Multi-Child Session)
   const [unlockedStudentIds, setUnlockedStudentIds] = useState<string[]>(() => {
@@ -316,7 +337,7 @@ export default function App() {
       localStorage.removeItem('rbe_institution_config');
     }
     setTuitionRecords(mockTuitionRecords.filter((t) => t.student_id === currentStudent.id));
-    setCurrentStudent(mockStudents[0]);
+    setCurrentStudent(students[0]);
     setInstitution(initialInstitutionConfig);
     setIsAuthenticated(false);
     alert('Data cache login dan simulasi berhasil di-reset.');
@@ -339,7 +360,7 @@ export default function App() {
     return (
       <PinLockScreen
         currentStudent={currentStudent}
-        allStudents={mockStudents}
+        allStudents={students}
         onSelectStudent={(selected) => setCurrentStudent(selected)}
         onSuccess={handleLoginSuccess}
       />
@@ -417,7 +438,7 @@ export default function App() {
           <div className="flex items-center gap-2">
             <ChildSwitcher
               currentStudent={currentStudent}
-              allStudents={mockStudents}
+              allStudents={students}
               unlockedStudentIds={unlockedStudentIds}
               onSelectStudent={handleSwitchChild}
               onAddNewChildSuccess={handleAddNewChildSuccess}
@@ -451,7 +472,7 @@ export default function App() {
             <span className="text-xs text-slate-500 font-semibold hidden sm:inline">Ganti Siswa:</span>
             <ChildSwitcher
               currentStudent={currentStudent}
-              allStudents={mockStudents}
+              allStudents={students}
               unlockedStudentIds={unlockedStudentIds}
               onSelectStudent={handleSwitchChild}
               onAddNewChildSuccess={handleAddNewChildSuccess}

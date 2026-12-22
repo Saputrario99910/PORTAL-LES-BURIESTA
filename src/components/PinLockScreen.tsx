@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Student } from '../types/index.ts';
 import {
   Lock,
@@ -40,6 +40,11 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
   const [selectedClassFilter, setSelectedClassFilter] = useState<string>(
     currentStudent.class_name || currentStudent.class_level || classOptions[0] || 'all'
   );
+
+  const currentClass = currentStudent.class_name || currentStudent.class_level;
+  useEffect(() => {
+    setSelectedClassFilter(currentClass);
+  }, [currentClass]);
 
   // Filter siswa berdasarkan kelas yang dipilih
   const filteredStudents = allStudents.filter((s) =>

@@ -25,124 +25,186 @@ function setupDatabaseMaster() {
   if (!studentSheet) {
     studentSheet = ss.insertSheet("Data Akun Siswa");
   }
-  studentSheet.clear();
-  studentSheet.appendRow([
-    "ID Siswa",
-    "Token Link",
-    "Nama Lengkap Siswa",
-    "Panggilan",
-    "Tingkat Kelas",
-    "PIN (6 Digit)",
-    "No. WhatsApp Guru/Wali",
-    "Jadwal Les",
-    "Nama Tutor"
-  ]);
-  studentSheet.getRange("A1:I1")
-    .setFontWeight("bold")
-    .setBackground("#fed7aa")
-    .setFontColor("#7c2d12")
-    .setHorizontalAlignment("center");
-  studentSheet.setFrozenRows(1);
+  if (studentSheet.getLastRow() === 0) { // jangan menimpa data yang sudah ada
+    studentSheet.appendRow([
+      "ID Siswa",
+      "Token Link",
+      "Nama Lengkap Siswa",
+      "Panggilan",
+      "Tingkat Kelas",
+      "PIN (6 Digit)",
+      "No. WhatsApp Guru/Wali",
+      "Jadwal Les",
+      "Nama Tutor"
+    ]);
+    studentSheet.getRange("A1:I1")
+      .setFontWeight("bold")
+      .setBackground("#fed7aa")
+      .setFontColor("#7c2d12")
+      .setHorizontalAlignment("center");
+    studentSheet.setFrozenRows(1);
 
-  studentSheet.appendRow([
-    "st_1",
-    "kenzo-404",
-    "Kenzo Alfarizi Pratama",
-    "Kenzo",
-    "Kids A (Kelas 3-4 SD)",
-    "123456",
-    "6281234567890",
-    "Selasa & Kamis · 15.30 - 17.00 WIB",
-    "Miss Sarah Amalia, S.Pd."
-  ]);
-  studentSheet.appendRow([
-    "st_2",
-    "nadira-202",
-    "Nadira Alya Putri",
-    "Alya",
-    "Kids A (Kelas 3-4 SD)",
-    "654321",
-    "6281234567890",
-    "Selasa & Kamis · 15.30 - 17.00 WIB",
-    "Miss Sarah Amalia, S.Pd."
-  ]);
+    studentSheet.appendRow([
+      "st_1",
+      "kenzo-404",
+      "Kenzo Alfarizi Pratama",
+      "Kenzo",
+      "Kids A (Kelas 3-4 SD)",
+      "123456",
+      "6281234567890",
+      "Selasa & Kamis · 15.30 - 17.00 WIB",
+      "Miss Sarah Amalia, S.Pd."
+    ]);
+    studentSheet.appendRow([
+      "st_2",
+      "nadira-202",
+      "Nadira Alya Putri",
+      "Alya",
+      "Kids A (Kelas 3-4 SD)",
+      "654321",
+      "6281234567890",
+      "Selasa & Kamis · 15.30 - 17.00 WIB",
+      "Miss Sarah Amalia, S.Pd."
+    ]);
+  }
 
   // 2. SETUP SHEET: Pembayaran SPP
   var paySheet = ss.getSheetByName("Pembayaran SPP");
   if (!paySheet) {
     paySheet = ss.insertSheet("Pembayaran SPP");
   }
-  paySheet.clear();
-  paySheet.appendRow([
-    "Waktu Catat",
-    "Nama Siswa",
-    "Kelas",
-    "Jenis Tagihan",
-    "Periode / Bulan",
-    "Total Tagihan (Rp)",
-    "Nominal Bayar (Rp)",
-    "Total Terbayar (Rp)",
-    "Sisa Kekurangan (Rp)",
-    "Status Tagihan",
-    "Metode Pembayaran",
-    "Tanggal Bayar"
-  ]);
-  paySheet.getRange("A1:L1")
-    .setFontWeight("bold")
-    .setBackground("#dbeafe")
-    .setFontColor("#1e3a8a")
-    .setHorizontalAlignment("center");
-  paySheet.setFrozenRows(1);
+  if (paySheet.getLastRow() === 0) { // jangan menimpa data yang sudah ada
+    paySheet.appendRow([
+      "Waktu Catat",
+      "Nama Siswa",
+      "Kelas",
+      "Jenis Tagihan",
+      "Periode / Bulan",
+      "Total Tagihan (Rp)",
+      "Nominal Bayar (Rp)",
+      "Total Terbayar (Rp)",
+      "Sisa Kekurangan (Rp)",
+      "Status Tagihan",
+      "Metode Pembayaran",
+      "Tanggal Bayar"
+    ]);
+    paySheet.getRange("A1:L1")
+      .setFontWeight("bold")
+      .setBackground("#dbeafe")
+      .setFontColor("#1e3a8a")
+      .setHorizontalAlignment("center");
+    paySheet.setFrozenRows(1);
+  }
 
   // 3. SETUP SHEET: Absensi Siswa (Rekap per Pertemuan)
   var attSheet = ss.getSheetByName("Absensi Siswa");
   if (!attSheet) {
     attSheet = ss.insertSheet("Absensi Siswa");
   }
-  attSheet.clear();
-  attSheet.appendRow([
-    "Waktu Catat",
-    "Kelas",
-    "Pertemuan Ke-",
-    "Tanggal Kelas",
-    "Topik Pembelajaran",
-    "Nama Siswa",
-    "Status Kehadiran",
-    "Catatan Guru"
-  ]);
-  attSheet.getRange("A1:H1")
-    .setFontWeight("bold")
-    .setBackground("#dcfce7")
-    .setFontColor("#14532d")
-    .setHorizontalAlignment("center");
-  attSheet.setFrozenRows(1);
+  if (attSheet.getLastRow() === 0) { // jangan menimpa data yang sudah ada
+    attSheet.appendRow([
+      "Waktu Catat",
+      "Kelas",
+      "Pertemuan Ke-",
+      "Tanggal Kelas",
+      "Topik Pembelajaran",
+      "Nama Siswa",
+      "Status Kehadiran",
+      "Catatan Guru"
+    ]);
+    attSheet.getRange("A1:H1")
+      .setFontWeight("bold")
+      .setBackground("#dcfce7")
+      .setFontColor("#14532d")
+      .setHorizontalAlignment("center");
+    attSheet.setFrozenRows(1);
+  }
 
   // 4. SETUP SHEET: Nilai & Evaluasi Siswa
   var gradeSheet = ss.getSheetByName("Nilai & Evaluasi Siswa");
   if (!gradeSheet) {
     gradeSheet = ss.insertSheet("Nilai & Evaluasi Siswa");
   }
-  gradeSheet.clear();
-  gradeSheet.appendRow([
-    "Waktu Catat",
-    "Kelas",
-    "Pertemuan Ke-",
-    "Tanggal",
-    "Nama Siswa",
-    "Jenis Penilaian",
-    "Judul / Topik Materi",
-    "Nilai Angka",
-    "Skor Maksimal",
-    "Catatan / Evaluasi Guru"
-  ]);
-  gradeSheet.getRange("A1:J1")
-    .setFontWeight("bold")
-    .setBackground("#fef08a")
-    .setFontColor("#713f12")
-    .setHorizontalAlignment("center");
-  gradeSheet.setFrozenRows(1);
+  if (gradeSheet.getLastRow() === 0) { // jangan menimpa data yang sudah ada
+    gradeSheet.appendRow([
+      "Waktu Catat",
+      "Kelas",
+      "Pertemuan Ke-",
+      "Tanggal",
+      "Nama Siswa",
+      "Jenis Penilaian",
+      "Judul / Topik Materi",
+      "Nilai Angka",
+      "Skor Maksimal",
+      "Catatan / Evaluasi Guru"
+    ]);
+    gradeSheet.getRange("A1:J1")
+      .setFontWeight("bold")
+      .setBackground("#fef08a")
+      .setFontColor("#713f12")
+      .setHorizontalAlignment("center");
+    gradeSheet.setFrozenRows(1);
+  }
 
   return "Setup Database Master Lengkap Berhasil!";
+}
+
+function jsonResponse(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+// Kolom tab "Data Akun Siswa": A ID, B Token, C Nama, D Panggilan, E Kelas,
+// F PIN, G WhatsApp Guru, H Jadwal, I Tutor
+function handleStudentAction(action, data) {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Data Akun Siswa");
+  if (!sheet) return { status: "error", message: "Tab 'Data Akun Siswa' tidak ditemukan." };
+
+  var rows = sheet.getDataRange().getDisplayValues().slice(1);
+
+  if (action === "list_students") {
+    var students = rows.filter(function (r) { return r[1] && r[2]; }).map(function (r) {
+      // PIN sengaja tidak pernah dikirim ke aplikasi
+      return {
+        id: r[0] || r[1], token: r[1].trim(), name: r[2], nickname: r[3],
+        class_level: r[4], teacher_whatsapp: r[6], schedule: r[7], teacher_name: r[8]
+      };
+    });
+    return { status: "success", students: students };
+  }
+
+  var token = String(data.token || "").trim();
+  var cache = CacheService.getScriptCache();
+  var failKey = "pinfail_" + token;
+  var fails = Number(cache.get(failKey) || 0);
+  if (fails >= 5) {
+    return { status: "success", valid: false, message: "Terlalu banyak percobaan. Coba lagi 10 menit lagi." };
+  }
+
+  for (var i = 0; i < rows.length; i++) {
+    if (rows[i][1].trim() !== token || !token) continue;
+
+    var stored = rows[i][5].trim();
+    // Angka berawalan 0 sering dipotong oleh Sheets (012345 -> 12345)
+    while (stored && stored.length < 6) stored = "0" + stored;
+    var given = String(action === "update_pin" ? data.old_pin : data.pin);
+
+    if (!stored || given !== stored) {
+      cache.put(failKey, String(fails + 1), 600);
+      return { status: "success", valid: false, message: "6-Digit PIN salah. Silakan periksa kembali." };
+    }
+    cache.remove(failKey);
+
+    if (action === "update_pin") {
+      if (!/^\d{6}$/.test(String(data.new_pin))) {
+        return { status: "success", valid: false, message: "PIN baru harus 6 angka." };
+      }
+      sheet.getRange(i + 2, 6).setNumberFormat("@").setValue(String(data.new_pin));
+      return { status: "success", valid: true, message: "PIN berhasil diperbarui." };
+    }
+    return { status: "success", valid: true, message: "Verifikasi PIN berhasil." };
+  }
+  return { status: "success", valid: false, message: "Data siswa tidak ditemukan." };
 }
 
 function doPost(e) {
@@ -163,6 +225,11 @@ function doPost(e) {
       })).setMimeType(ContentService.MimeType.JSON);
     }
 
+    // AKUN SISWA (mode sementara selama Supabase belum tersedia)
+    if (action === "list_students" || action === "verify_pin" || action === "update_pin") {
+      return jsonResponse(handleStudentAction(action, data));
+    }
+
     // 2. CEK IDEMPOTENSI (Mencegah Baris Duplikat jika di-retry atau diklik ganda)
     if (idempotencyKey) {
       var cache = CacheService.getScriptCache();
@@ -178,15 +245,6 @@ function doPost(e) {
     }
 
     var ss = SpreadsheetApp.getActiveSpreadsheet();
-
-    // 3. TOLAK INBOUND AUTHENTICATION DARI GOOGLE SHEETS
-    // Supabase adalah satu-satunya Source of Truth untuk data akun dan autentikasi
-    if (action === "verify_pin") {
-      return ContentService.createTextOutput(JSON.stringify({
-        status: "deprecated",
-        message: "Akses ditolak: Verifikasi PIN telah dipindahkan ke Supabase RPC server-side."
-      })).setMimeType(ContentService.MimeType.JSON);
-    }
 
     // 1. SINKRONISASI PEMBAYARAN SPP & CICILAN
     if (action === "pembayaran_lunas" || action === "catat_pembayaran") {
