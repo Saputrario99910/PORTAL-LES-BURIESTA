@@ -14,7 +14,6 @@ import { AttendanceModal } from './AttendanceModal.tsx';
 import { ClassSessionModal } from './ClassSessionModal.tsx';
 import { BillingSettingsModal } from './BillingSettingsModal.tsx';
 import { PartialPaymentModal } from './PartialPaymentModal.tsx';
-import { ThemeTogglePill } from '../ThemeTogglePill.tsx';
 import { syncToGoogleSheets } from '../../lib/supabase.ts';
 import {
   CheckCircle2,
@@ -315,22 +314,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
   const collectionPercentage = totalBilled > 0 ? Math.round((totalReceivedIncome / totalBilled) * 100) : 0;
 
   return (
-    <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-slate-50 text-slate-900 pb-20 flex flex-col">
+    <div className="min-h-screen w-full max-w-full overflow-x-hidden brand-portal app-bg text-slate-900 pb-20 flex flex-col">
       {/* 1. Top Navigation / Header Bar (Stitch.io Design) */}
-      <header className="sticky top-0 z-30 bg-[#1e3a8a] text-white shadow-md">
+      <header className="sticky top-0 z-30 bg-white text-blue-950 shadow-md border-b-4 border-amber-500">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
           {/* Institution Branding */}
           <div className="flex items-center gap-3 min-w-0">
             <img
               src="/pwa-192x192.png"
               alt="Logo Speak Now English Course"
-              className="w-10 h-10 rounded-xl object-cover bg-white shrink-0 border border-white/20"
+              className="w-11 h-11 object-contain shrink-0"
             />
             <div className="min-w-0">
-              <h1 className="text-base sm:text-lg font-extrabold text-white leading-tight truncate">
+              <h1 className="text-base sm:text-lg font-extrabold text-blue-950 leading-tight truncate">
                 Admin Panel · Speak Now English Course
               </h1>
-              <p className="text-xs text-blue-200 font-medium truncate">
+              <p className="text-xs text-slate-500 font-medium truncate">
                 Pusat Kendali Akademik, Absensi & Keuangan SPP
               </p>
             </div>
@@ -338,11 +337,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
 
           {/* Right Quick Action Buttons */}
           <nav aria-label="Navigasi Admin" className="flex flex-wrap items-center gap-2">
-            <ThemeTogglePill />
             <button
               type="button"
               onClick={() => setShowBillingModal(true)}
-              className="inline-flex items-center gap-1.5 min-h-10 px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/20 text-xs sm:text-sm font-semibold transition-colors"
+              className="inline-flex items-center gap-1.5 min-h-10 px-3 py-1.5 rounded-xl bg-blue-950 hover:bg-blue-900 text-white text-xs sm:text-sm font-semibold transition-colors"
             >
               <Settings className="w-4 h-4" />
               <span>Pengaturan Tagihan / SPP</span>
@@ -350,7 +348,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
             <button
               type="button"
               onClick={onBackToPortal}
-              className="inline-flex items-center gap-1.5 min-h-10 px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm transition-colors"
+              className="inline-flex items-center gap-1.5 min-h-10 px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-blue-950 border border-slate-300 font-bold text-xs sm:text-sm transition-colors"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>Kembali ke Portal Wali</span>
@@ -362,6 +360,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
       {/* Konten Utama */}
       <main className="w-full max-w-7xl mx-auto px-3 sm:px-6 pt-6 space-y-7 overflow-x-hidden">
         
+        {/* Sorotan logo */}
+        <div className="rise bg-white rounded-[2rem] shadow-xl overflow-hidden flex flex-col sm:flex-row sm:items-stretch">
+          <div className="p-6 flex justify-center">
+            <img src="/logo-full.png" alt="Speak Now English Course" className="w-full max-w-xs h-auto" />
+          </div>
+          <div className="flex-1 flex flex-col justify-center bg-gradient-to-r from-[#0f1447] via-[#2c347c] to-[#cb3a3c] text-white px-6 py-5">
+            <p className="text-xl font-extrabold">Halo, Admin 👋</p>
+            <p className="text-sm font-medium">Kelola kelas, absensi, nilai, dan pembayaran les di sini.</p>
+          </div>
+        </div>
+
         {/* BAGIAN 1: KOTAK-KOTAK KELAS MENGAJAR (ALL-IN-ONE TUTOR & ABSENSI/NILAI) */}
         <section aria-label="Kelola Kelas Mengajar">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
@@ -377,9 +386,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
             <button
               type="button"
               onClick={() => setShowUploadModal(true)}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 font-black text-xs sm:text-sm rounded-xl shadow-sm transition-all active:scale-95 shrink-0 self-start sm:self-auto"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-black text-xs sm:text-sm rounded-xl shadow-sm transition-all active:scale-95 shrink-0 self-start sm:self-auto"
             >
-              <PlusCircle className="w-4 h-4 text-slate-950" />
+              <PlusCircle className="w-4 h-4 text-white" />
               <span>Upload Foto Kegiatan</span>
             </button>
           </div>

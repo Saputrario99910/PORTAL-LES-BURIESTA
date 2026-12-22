@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap');
 @import "tailwindcss";
 
 /* Pastikan tidak pernah ada geser kanan-kiri (horizontal overflow) di layar HP */
@@ -230,3 +231,10 @@ html .brand-portal header h1 { color: #0f1447 !important; }
 @keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
 .rise { animation: rise .5s ease-out both; }
 @media (prefers-reduced-motion: reduce) { .app-bg::before, .rise { animation: none; } }
+
+/* --- FONT: tebal dan mudah dibaca untuk wali murid --- */
+html, html body, html[class], html[class] body { font-family: 'Nunito', system-ui, sans-serif !important; }
+html { font-size: 17px; }
+body { font-weight: 700; }
+button, input, select, textarea { font-family: inherit; }
+:root { --font-weight-normal: 600; --font-weight-medium: 700; --font-weight-semibold: 800; --font-weight-bold: 800; --font-weight-extrabold: 900; }
