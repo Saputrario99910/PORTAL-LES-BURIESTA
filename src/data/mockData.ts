@@ -12,10 +12,10 @@ import {
 
 // 6. Konfigurasi Lembaga Belajar (Mudah disesuaikan nama dan logonya kapan saja)
 export const initialInstitutionConfig: InstitutionConfig = {
-  name: 'Rumah Belajar English',
+  name: 'Speak Now English Course',
   tagline: 'Membangun Kepercayaan Diri Berbahasa Inggris Sejak Dini',
-  short_name: 'RBE',
-  logo_url: '', // Kosong = gunakan logo inisial SVG terstandar, atau isi path gambar / URL
+  short_name: 'SNEC',
+  logo_url: '/logo-mark.png', // Kosong = gunakan logo inisial, atau isi path gambar / URL
   badge_text: 'Portal Resmi Wali Murid',
   address: 'Jl. Melati No. 12, Kebayoran Baru, Jakarta Selatan',
   phone: '0812-3456-7890',
@@ -438,7 +438,7 @@ export const mockGalleryItems: GalleryItem[] = [
     title: 'Membaca Buku Cerita Bersama Teman',
     date: '24 Oktober 2024',
     image_url: '/src/assets/images/gallery_classroom_reading_1794226597787.jpg',
-    caption: 'Sesi santai di sudut baca Rumah Belajar. Kenzo membaca buku dongeng bergambar dan saling bertukar peran tokoh bersama teman sekelas.',
+    caption: 'Sesi santai di sudut baca Speak Now. Kenzo membaca buku dongeng bergambar dan saling bertukar peran tokoh bersama teman sekelas.',
     category: 'Kegiatan Kelas',
     photos: [
       '/src/assets/images/gallery_classroom_reading_1794226597787.jpg',

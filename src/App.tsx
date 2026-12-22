@@ -24,7 +24,7 @@ import { TuitionTab } from './components/TuitionTab.tsx';
 import { ChildSwitcher } from './components/ChildSwitcher.tsx';
 import { AdminDashboard } from './components/admin/AdminDashboard.tsx';
 import { TutorDashboard } from './components/tutor/TutorDashboard.tsx';
-import { ThemeTogglePill } from './components/ThemeTogglePill.tsx';
+
 import { InstallPwaPromptModal } from './components/InstallPwaPromptModal.tsx';
 import { ShieldCheck, RotateCcw, Building2, Edit3, X, Check, LogOut } from 'lucide-react';
 
@@ -392,9 +392,9 @@ export default function App() {
 
   // JIKA SUDAH LOGIN: Tampilkan Portal Belajar Siswa
   return (
-    <div className="min-h-screen bg-slate-100/90 text-slate-900 pb-28 sm:pb-36">
+    <div className="brand-portal app-bg min-h-screen text-slate-900 pb-28 sm:pb-36">
       {/* Top Bar Header Resmi Lembaga */}
-      <header className="sticky top-0 z-30 bg-blue-950 text-white shadow-md border-b-2 border-amber-400">
+      <header className="sticky top-0 z-30 bg-white text-blue-950 shadow-md border-b-4 border-amber-500">
         <div className="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between">
           {/* Logo & Judul Lembaga */}
           <div className="flex items-center gap-3">
@@ -402,7 +402,7 @@ export default function App() {
               <img
                 src={institution.logo_url}
                 alt={`Logo ${institution.name}`}
-                className="w-10 h-10 rounded-xl object-cover border-2 border-amber-400 shadow-sm"
+                className="w-11 h-11 object-contain"
               />
             ) : (
               <div className="w-10 h-10 rounded-xl bg-amber-400 text-blue-950 flex items-center justify-center font-black text-xl shadow-sm">
@@ -411,24 +411,11 @@ export default function App() {
             )}
             <div>
               <div className="flex items-center gap-1.5">
-                <h1 className="text-base sm:text-lg font-black tracking-tight leading-tight">
+                <h1 className="text-sm sm:text-lg font-black tracking-tight leading-tight">
                   {institution.name}
                 </h1>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTempInstitutionName(institution.name);
-                    setTempInstitutionTagline(institution.tagline);
-                    setTempLogoUrl(institution.logo_url);
-                    setShowConfigModal(true);
-                  }}
-                  className="opacity-70 hover:opacity-100 p-1 text-amber-300 hover:text-white transition-opacity"
-                  title="Klik untuk mengganti Nama Lembaga & Logo"
-                >
-                  <Edit3 className="w-3.5 h-3.5" />
-                </button>
               </div>
-              <span className="text-xs font-semibold text-blue-200 block">
+              <span className="text-xs font-semibold text-slate-500 hidden sm:block">
                 {institution.badge_text}
               </span>
             </div>
@@ -443,7 +430,6 @@ export default function App() {
               onSelectStudent={handleSwitchChild}
               onAddNewChildSuccess={handleAddNewChildSuccess}
             />
-            <ThemeTogglePill />
             <button
               type="button"
               onClick={handleLogout}
@@ -459,37 +445,21 @@ export default function App() {
 
       {/* Kontainer Utama Mobile-First */}
       <main className="w-full max-w-2xl mx-auto px-3 sm:px-6 pt-5 space-y-6 overflow-x-hidden">
-        {/* Banner Selamat Datang Hangat */}
-        <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 text-slate-800">
-            <ShieldCheck className="w-6 h-6 text-emerald-600 shrink-0" />
-            <p className="text-sm sm:text-base font-bold">
-              Selamat datang, Wali dari{' '}
-              <span className="text-blue-900 font-extrabold">{currentStudent.name}</span>
-            </p>
-          </div>
-          <div className="flex items-center gap-2 self-start sm:self-auto">
-            <span className="text-xs text-slate-500 font-semibold hidden sm:inline">Ganti Siswa:</span>
-            <ChildSwitcher
-              currentStudent={currentStudent}
-              allStudents={students}
-              unlockedStudentIds={unlockedStudentIds}
-              onSelectStudent={handleSwitchChild}
-              onAddNewChildSuccess={handleAddNewChildSuccess}
+        {/* Sorotan utama: logo lembaga */}
+        <div className="rise bg-white rounded-[2rem] shadow-xl overflow-hidden text-center">
+          <div className="px-6 pt-6 pb-4">
+            <img
+              src="/logo-full.png"
+              alt="Speak Now English Course"
+              className="w-full max-w-sm h-auto mx-auto"
             />
           </div>
+          <div className="bg-gradient-to-r from-[#0f1447] via-[#2c347c] to-[#cb3a3c] text-white px-5 py-4">
+            <p className="text-base font-semibold">Halo, Ayah/Bunda 👋</p>
+            <p className="text-xl font-extrabold leading-snug">{currentStudent.name}</p>
+            <p className="text-sm font-medium mt-1">Jadwal les: {currentStudent.schedule}</p>
+          </div>
         </div>
-
-        {/* 1. Profil Anak (Dengan Fitur Upload Ganti Foto & Ganti PIN Mandiri) */}
-        <section aria-label="Profil Siswa">
-          <StudentProfileHeader
-            student={currentStudent}
-            onUpdateAvatar={handleUpdateStudentAvatar}
-            onUpdatePin={handleUpdateStudentPin}
-            isAppLockEnabled={isAppLockEnabled}
-            onToggleAppLock={handleToggleAppLock}
-          />
-        </section>
 
         {/* 2. Navigasi Bar Tab (Bottom Bar di HP + Top Segmen di Desktop) */}
         <section aria-label="Menu Pilihan Informasi">
@@ -524,6 +494,17 @@ export default function App() {
               onUpdateRecord={handleUpdateTuition}
             />
           )}
+        </section>
+
+        {/* 4. Profil Anak (Dengan Fitur Upload Ganti Foto & Ganti PIN Mandiri) */}
+        <section aria-label="Profil Siswa">
+          <StudentProfileHeader
+            student={currentStudent}
+            onUpdateAvatar={handleUpdateStudentAvatar}
+            onUpdatePin={handleUpdateStudentPin}
+            isAppLockEnabled={isAppLockEnabled}
+            onToggleAppLock={handleToggleAppLock}
+          />
         </section>
 
         {/* Tombol Reset Data untuk Pengujian Simulasi */}
@@ -577,7 +558,7 @@ export default function App() {
                   value={tempInstitutionName}
                   onChange={(e) => setTempInstitutionName(e.target.value)}
                   className="w-full p-3 rounded-xl border-2 border-slate-300 font-bold text-sm focus:border-blue-900 focus:outline-none"
-                  placeholder="Contoh: Rumah Belajar English"
+                  placeholder="Contoh: Speak Now English Course"
                 />
               </div>
 

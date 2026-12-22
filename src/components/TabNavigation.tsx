@@ -23,27 +23,37 @@ export const TabNavigation: React.FC<TabNavigationProps> = ({
   const tabs = [
     {
       id: 'attendance' as ActiveTabType,
-      title: 'Absensi',
+      title: 'Absen',
+      desc: 'Kehadiran anak',
+      color: 'from-emerald-400 to-emerald-600',
       icon: CalendarCheck,
     },
     {
       id: 'exam_results' as ActiveTabType,
-      title: 'Nilai Tes',
+      title: 'Nilai',
+      desc: 'Hasil ujian',
+      color: 'from-orange-400 to-orange-600',
       icon: Award,
     },
     {
       id: 'learning_plan' as ActiveTabType,
-      title: 'Materi Unit',
+      title: 'Pelajaran',
+      desc: 'Yang dipelajari',
+      color: 'from-sky-400 to-blue-600',
       icon: BookOpen,
     },
     {
       id: 'gallery' as ActiveTabType,
-      title: 'Galeri',
+      title: 'Foto',
+      desc: 'Kegiatan di kelas',
+      color: 'from-fuchsia-400 to-purple-600',
       icon: Image,
     },
     {
       id: 'tuition' as ActiveTabType,
-      title: 'SPP',
+      title: 'Bayar SPP',
+      desc: 'Tagihan les',
+      color: 'from-rose-400 to-rose-600',
       icon: WalletCards,
       badge: unpaidCount > 0 ? unpaidCount : undefined,
     },
@@ -71,9 +81,10 @@ export const TabNavigation: React.FC<TabNavigationProps> = ({
 
   return (
     <>
-      {/* 1. Sticky 5-Tab Navigation Bar (Desktop & Mobile Selaras Stitch.io) */}
-      <div className="grid grid-cols-5 gap-1 p-1.5 bg-white border border-slate-200 rounded-2xl shadow-sm">
-        {tabs.map((tab) => {
+      {/* 1. Menu besar berwarna */}
+      <h2 className="text-lg font-extrabold text-[#0f1447] mb-2">Mau lihat apa?</h2>
+      <div className="grid grid-cols-2 gap-3">
+        {tabs.map((tab, i) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
 
@@ -82,21 +93,24 @@ export const TabNavigation: React.FC<TabNavigationProps> = ({
               key={tab.id}
               type="button"
               onClick={() => handleTabClick(tab.id)}
-              className={`flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2 px-1 sm:px-3 rounded-xl font-bold text-[11px] sm:text-sm min-h-14 sm:min-h-11 transition-all relative ${
-                isActive
-                  ? 'bg-[#1e3a8a] text-white shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+              aria-pressed={isActive}
+              style={{ animationDelay: `${i * 70}ms` }}
+              className={`rise relative flex items-center gap-3 p-3 rounded-3xl bg-white text-left shadow-md border-4 active:scale-95 transition-transform last:col-span-2 ${
+                isActive ? 'border-[#0f1447]' : 'border-transparent'
               }`}
             >
-              <div className="relative">
-                <Icon className="w-5 h-5 sm:w-4 sm:h-4" />
-                {tab.badge && (
-                  <span className="absolute -top-1.5 -right-2 bg-rose-500 text-white text-[9px] font-black px-1 rounded-full">
-                    {tab.badge}
-                  </span>
-                )}
-              </div>
-              <span className="truncate max-w-full">{tab.title}</span>
+              <span className={`shrink-0 w-12 h-12 rounded-2xl bg-gradient-to-br ${tab.color} text-white flex items-center justify-center`}>
+                <Icon className="w-6 h-6" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-base font-extrabold text-[#0f1447] leading-tight">{tab.title}</span>
+                <span className="block text-xs font-medium text-slate-600">{tab.desc}</span>
+              </span>
+              {tab.badge && (
+                <span className="absolute -top-2 -right-1 bg-rose-600 text-white text-xs font-black px-2 py-0.5 rounded-full">
+                  {tab.badge}
+                </span>
+              )}
             </button>
           );
         })}
@@ -125,7 +139,7 @@ export const TabNavigation: React.FC<TabNavigationProps> = ({
               >
                 <div className="relative">
                   <Icon
-                    className={`w-5 h-5 transition-transform ${
+                    className={`w-6 h-6 transition-transform ${
                       isActive ? 'stroke-[2.5] text-blue-900' : ''
                     }`}
                   />
@@ -133,7 +147,7 @@ export const TabNavigation: React.FC<TabNavigationProps> = ({
                     <span className="absolute -top-1 -right-2 w-2.5 h-2.5 bg-rose-500 rounded-full ring-2 ring-white" />
                   )}
                 </div>
-                <span className="text-[10px] truncate mt-0.5 font-bold">
+                <span className="text-xs truncate mt-0.5 font-bold">
                   {tab.title}
                 </span>
               </button>

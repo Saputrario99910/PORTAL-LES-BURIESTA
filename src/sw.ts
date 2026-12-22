@@ -14,11 +14,11 @@ cleanupOutdatedCaches();
 
 // Event Listener Push Notification
 self.addEventListener('push', (event) => {
-  let title = 'Rumah Belajar English';
+  let title = 'Speak Now English Course';
   let options: NotificationOptions = {
     body: 'Ada pembaruan penting di portal belajar siswa.',
     icon: '/pwa-192x192.png',
-    badge: '/icon.svg',
+    badge: '/pwa-192x192.png',
     vibrate: [100, 50, 100],
     data: {
       url: '/',

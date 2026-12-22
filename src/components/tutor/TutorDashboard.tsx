@@ -68,7 +68,7 @@ export const TutorDashboard: React.FC<TutorDashboardProps> = ({ onNavigate }) =>
             </div>
             <div>
               <h1 className="text-base sm:text-lg font-black tracking-tight leading-tight">
-                Dashboard Tutor - Rumah Belajar English
+                Dashboard Tutor - Speak Now English Course
               </h1>
               <div className="flex items-center gap-1.5 text-xs text-blue-200 font-semibold">
                 <UserCheck className="w-3.5 h-3.5 text-emerald-400" />
@@ -242,7 +242,7 @@ export const TutorDashboard: React.FC<TutorDashboardProps> = ({ onNavigate }) =>
         {/* Footer Ringkas */}
         <footer className="pt-6 border-t border-slate-300 text-center space-y-2 pb-6">
           <p className="text-xs text-slate-500 font-medium">
-            Rumah Belajar English · Dashboard Khusus Tutor & Pengajar
+            Speak Now English Course · Dashboard Khusus Tutor & Pengajar
           </p>
           <div className="flex items-center justify-center gap-3 text-xs font-bold text-slate-600">
             <button

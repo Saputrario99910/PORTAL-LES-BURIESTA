@@ -138,26 +138,31 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-slate-900 text-white flex flex-col justify-between p-4 sm:p-6 select-none">
+    <div className="app-bg min-h-screen flex items-center justify-center p-3 sm:p-6 select-none">
+      <div className="rise w-full max-w-md lg:max-w-4xl bg-white/95 text-[#0f1447] rounded-[2rem] shadow-2xl overflow-hidden lg:grid lg:grid-cols-2 border-t-8 border-[#cb3a3c]">
       {/* Bagian Atas: Pilihan Kelas & Siswa */}
-      <header className="pt-2 sm:pt-4 text-center space-y-3.5 max-w-md mx-auto w-full">
-        <div className="inline-flex items-center gap-2 bg-blue-950/80 border border-blue-800/80 px-4 py-1.5 rounded-full text-xs font-bold text-blue-200">
-          <ShieldCheck className="w-4 h-4 text-emerald-400" />
-          <span>Portal Resmi Wali Murid</span>
-        </div>
+      <header className="px-5 pt-5 pb-3 sm:px-8 sm:pt-7 text-center space-y-4 w-full lg:border-r lg:border-slate-200">
+        <img
+          src="/logo-full.png"
+          alt="Speak Now English Course"
+          className="w-full max-w-[340px] h-auto mx-auto rounded-2xl"
+        />
+        <p className="text-xs font-bold uppercase tracking-[0.2em] text-slate-500">
+          Portal Wali Murid
+        </p>
 
         {/* Pemilih Kelas & Siswa (Dropdown Bersih & Elegan) */}
-        <div className="bg-slate-800/80 p-3 sm:p-4 rounded-3xl border border-slate-700/80 space-y-2.5 text-left shadow-lg">
+        <div className="space-y-3 text-left">
           <div>
-            <label className="block text-[11px] font-black text-amber-300 uppercase tracking-wider mb-1 flex items-center gap-1.5">
-              <GraduationCap className="w-3.5 h-3.5 text-amber-400" />
-              <span>1. Pilih Kelas Anak Anda:</span>
+            <label className="block text-sm font-bold text-[#0f1447] mb-1 flex items-center gap-1.5">
+              <GraduationCap className="w-3.5 h-3.5 text-[#cb3a3c]" />
+              <span>1. Pilih kelas anak</span>
             </label>
             <div className="relative">
               <select
                 value={selectedClassFilter}
                 onChange={(e) => handleClassChange(e.target.value)}
-                className="w-full bg-slate-900 border-2 border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-white focus:border-amber-400 focus:outline-none appearance-none cursor-pointer pr-8"
+                className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-3 text-base font-bold text-[#0f1447] focus:border-[#0f1447] focus:outline-none appearance-none cursor-pointer pr-8"
               >
                 {classOptions.map((cls) => {
                   const studentCount = allStudents.filter(
@@ -165,7 +170,7 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
                   ).length;
                   return (
                     <option key={cls} value={cls}>
-                      🏷️ {cls} ({studentCount} Siswa)
+                      {cls} ({studentCount} Siswa)
                     </option>
                   );
                 })}
@@ -175,15 +180,15 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
           </div>
 
           <div>
-            <label className="block text-[11px] font-black text-amber-300 uppercase tracking-wider mb-1 flex items-center gap-1.5">
-              <Users className="w-3.5 h-3.5 text-amber-400" />
-              <span>2. Pilih Nama Murid:</span>
+            <label className="block text-sm font-bold text-[#0f1447] mb-1 flex items-center gap-1.5">
+              <Users className="w-3.5 h-3.5 text-[#cb3a3c]" />
+              <span>2. Pilih nama anak</span>
             </label>
             <div className="relative">
               <select
                 value={currentStudent.id}
                 onChange={(e) => handleStudentChange(e.target.value)}
-                className="w-full bg-slate-900 border-2 border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm font-black text-white focus:border-amber-400 focus:outline-none appearance-none cursor-pointer pr-8"
+                className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-3 text-base font-black text-[#0f1447] focus:border-[#0f1447] focus:outline-none appearance-none cursor-pointer pr-8"
               >
                 {filteredStudents.map((st) => (
                   <option key={st.id} value={st.id}>
@@ -202,29 +207,30 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
             <img
               src={currentStudent.avatar_url}
               alt={currentStudent.name}
-              className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border-3 border-amber-400 shadow-xl mx-auto"
+              className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border-2 border-[#0f1447] mx-auto"
               onError={(e) => {
                 (e.target as HTMLImageElement).src = `https://ui-avatars.com/api/?name=${encodeURIComponent(
                   currentStudent.name
                 )}&background=0F2942&color=fff&size=128`;
               }}
             />
-            <div className="absolute -bottom-1 -right-1 bg-amber-400 text-slate-950 p-1 rounded-full shadow">
+            <div className="absolute -bottom-1 -right-1 bg-[#cb3a3c] text-white p-1 rounded-full shadow">
               <Lock className="w-3.5 h-3.5" />
             </div>
           </div>
 
-          <h2 className="text-lg sm:text-xl font-black text-white mt-1 leading-tight">
+          <h2 className="text-lg sm:text-xl font-black text-[#0f1447] mt-2 leading-tight">
             {currentStudent.name}
           </h2>
-          <p className="text-xs text-slate-400 font-medium">
-            Masukkan <strong className="text-amber-400">6-Digit PIN</strong> untuk membuka portal:
+          <p className="text-xs text-slate-500 font-medium">
+            3. Tekan <strong className="text-[#cb3a3c]">6-Digit PIN</strong> Anda
           </p>
         </div>
       </header>
 
+      <div className="flex flex-col justify-center px-5 pb-6 sm:px-8 lg:py-7">
       {/* Bagian Tengah: Indikator 6 Digit PIN */}
-      <main className="my-auto py-2 text-center space-y-3 max-w-xs mx-auto w-full">
+      <main className="py-2 text-center space-y-3 max-w-xs mx-auto w-full">
         {/* 6 Lingkaran PIN */}
         <div
           className={`flex items-center justify-center gap-3 sm:gap-4 py-1 ${
@@ -239,10 +245,10 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
                 key={index}
                 className={`w-4 h-4 sm:w-5 sm:h-5 rounded-full transition-all duration-200 border-2 ${
                   isError
-                    ? 'bg-rose-500 border-rose-400 scale-110'
+                    ? 'bg-[#cb3a3c] border-[#cb3a3c] scale-110'
                     : isFilled
-                    ? 'bg-amber-400 border-amber-300 scale-115 shadow-[0_0_12px_rgba(251,191,36,0.6)]'
-                    : 'bg-slate-800 border-slate-600'
+                    ? 'bg-[#0f1447] border-[#0f1447] scale-110'
+                    : 'bg-white border-slate-300'
                 }`}
               />
             );
@@ -252,25 +258,21 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
         {/* Pesan Kesalahan atau Indikator Loading */}
         <div className="min-h-[26px] flex items-center justify-center">
           {isLoading ? (
-            <div className="flex items-center gap-2 text-xs font-bold text-amber-300">
+            <div className="flex items-center gap-2 text-xs font-bold text-[#0f1447]">
               <Loader2 className="w-4 h-4 animate-spin" />
               <span>Memverifikasi PIN...</span>
             </div>
           ) : errorMessage ? (
-            <div className="flex items-center gap-1.5 text-xs font-bold text-rose-400 bg-rose-950/60 border border-rose-800 px-3 py-1 rounded-xl">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-[#a82b2d] bg-red-50 border border-red-200 px-3 py-1 rounded-xl">
               <AlertCircle className="w-3.5 h-3.5 shrink-0" />
               <span>{errorMessage}</span>
             </div>
-          ) : (
-            <span className="text-[11px] text-slate-500 font-medium">
-              PIN standar awal: <strong>123456</strong>
-            </span>
-          )}
+          ) : null}
         </div>
       </main>
 
       {/* Bagian Bawah: Keypad Numerik Sentuh Besar */}
-      <footer className="pb-3 max-w-xs sm:max-w-sm mx-auto w-full space-y-3">
+      <footer className="max-w-xs sm:max-w-sm mx-auto w-full space-y-3">
         <div className="grid grid-cols-3 gap-2.5 sm:gap-3.5">
           {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((num) => (
             <button
@@ -278,7 +280,7 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
               type="button"
               disabled={isLoading}
               onClick={() => handleDigitPress(num)}
-              className="h-14 sm:h-16 rounded-2xl bg-slate-800/90 hover:bg-slate-700 active:bg-blue-900 border border-slate-700 text-2xl sm:text-3xl font-black text-white shadow-md active:scale-95 transition-all flex items-center justify-center cursor-pointer disabled:opacity-50"
+              className="h-14 sm:h-16 rounded-2xl bg-slate-100 hover:bg-slate-200 active:bg-[#0f1447] active:text-white border border-slate-200 text-2xl sm:text-3xl font-black text-[#0f1447] active:scale-95 transition-all flex items-center justify-center cursor-pointer disabled:opacity-50"
               aria-label={`Angka ${num}`}
             >
               {num}
@@ -290,7 +292,7 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
             type="button"
             disabled={isLoading || pin.length === 0}
             onClick={handleClear}
-            className="h-14 sm:h-16 rounded-2xl bg-slate-800/50 hover:bg-slate-700 active:bg-slate-900 border border-slate-800 text-xs sm:text-sm font-extrabold text-slate-400 active:scale-95 transition-all flex items-center justify-center disabled:opacity-30 cursor-pointer"
+            className="h-14 sm:h-16 rounded-2xl hover:bg-slate-100 text-xs sm:text-sm font-extrabold text-slate-500 active:scale-95 transition-all flex items-center justify-center disabled:opacity-30 cursor-pointer"
           >
             Hapus
           </button>
@@ -300,7 +302,7 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
             type="button"
             disabled={isLoading}
             onClick={() => handleDigitPress('0')}
-            className="h-14 sm:h-16 rounded-2xl bg-slate-800/90 hover:bg-slate-700 active:bg-blue-900 border border-slate-700 text-2xl sm:text-3xl font-black text-white shadow-md active:scale-95 transition-all flex items-center justify-center cursor-pointer disabled:opacity-50"
+            className="h-14 sm:h-16 rounded-2xl bg-slate-100 hover:bg-slate-200 active:bg-[#0f1447] active:text-white border border-slate-200 text-2xl sm:text-3xl font-black text-[#0f1447] active:scale-95 transition-all flex items-center justify-center cursor-pointer disabled:opacity-50"
             aria-label="Angka 0"
           >
             0
@@ -311,7 +313,7 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
             type="button"
             disabled={isLoading || pin.length === 0}
             onClick={handleBackspace}
-            className="h-14 sm:h-16 rounded-2xl bg-slate-800/80 hover:bg-slate-700 active:bg-rose-950 border border-slate-700 text-slate-300 active:scale-95 transition-all flex items-center justify-center disabled:opacity-30 cursor-pointer"
+            className="h-14 sm:h-16 rounded-2xl hover:bg-red-50 active:bg-red-100 text-[#cb3a3c] active:scale-95 transition-all flex items-center justify-center disabled:opacity-30 cursor-pointer"
             aria-label="Hapus satu angka"
           >
             <Delete className="w-5 h-5 sm:w-6 sm:h-6" />
@@ -323,13 +325,15 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
           <button
             type="button"
             onClick={handleContactTeacher}
-            className="inline-flex items-center gap-1.5 text-xs text-amber-400 hover:text-amber-300 font-bold underline transition-colors"
+            className="inline-flex items-center gap-1.5 text-xs text-[#cb3a3c] hover:text-[#a82b2d] font-bold underline transition-colors"
           >
             <PhoneCall className="w-3.5 h-3.5" />
             <span>Lupa PIN? Hubungi Miss Sarah (WhatsApp)</span>
           </button>
         </div>
       </footer>
+      </div>
+      </div>
     </div>
   );
 };

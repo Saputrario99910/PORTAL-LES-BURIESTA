@@ -151,3 +151,82 @@ html.theme-playful-kids .rounded-3xl {
 html.theme-playful-kids .rounded-2xl {
   border-radius: 1.5rem !important;
 }
+
+/* --- WARNA BRAND (logo Speak Now): hanya portal wali murid --- */
+.brand-portal {
+  --color-blue-50: #f3f4fa;
+  --color-blue-100: #e6e8f4;
+  --color-blue-200: #cbcfe8;
+  --color-blue-300: #a3a9d4;
+  --color-blue-400: #737bb8;
+  --color-blue-500: #474f96;
+  --color-blue-600: #2c347c;
+  --color-blue-700: #232a6a;
+  --color-blue-800: #1b2159;
+  --color-blue-900: #141a4f;
+  --color-blue-950: #0f1447;
+  --color-indigo-50: #f3f4fa;
+  --color-indigo-100: #e6e8f4;
+  --color-indigo-200: #cbcfe8;
+  --color-indigo-300: #a3a9d4;
+  --color-indigo-400: #737bb8;
+  --color-indigo-500: #474f96;
+  --color-indigo-600: #2c347c;
+  --color-indigo-700: #232a6a;
+  --color-indigo-800: #1b2159;
+  --color-indigo-900: #141a4f;
+  --color-indigo-950: #0f1447;
+  --color-sky-50: #f3f4fa;
+  --color-sky-100: #e6e8f4;
+  --color-sky-200: #cbcfe8;
+  --color-sky-300: #a3a9d4;
+  --color-sky-400: #737bb8;
+  --color-sky-500: #474f96;
+  --color-sky-600: #2c347c;
+  --color-sky-700: #232a6a;
+  --color-sky-800: #1b2159;
+  --color-sky-900: #141a4f;
+  --color-sky-950: #0f1447;
+  --color-amber-50: #fdf3f3;
+  --color-amber-100: #fbe5e5;
+  --color-amber-200: #f7caca;
+  --color-amber-300: #f4a9aa;
+  --color-amber-400: #e2696b;
+  --color-amber-500: #cb3a3c;
+  --color-amber-600: #b23032;
+  --color-amber-700: #942628;
+  --color-amber-800: #7a2123;
+  --color-amber-900: #642022;
+  --color-amber-950: #380d0e;
+  --color-orange-50: #fdf3f3;
+  --color-orange-100: #fbe5e5;
+  --color-orange-200: #f7caca;
+  --color-orange-300: #f4a9aa;
+  --color-orange-400: #e2696b;
+  --color-orange-500: #cb3a3c;
+  --color-orange-600: #b23032;
+  --color-orange-700: #942628;
+  --color-orange-800: #7a2123;
+  --color-orange-900: #642022;
+  --color-orange-950: #380d0e;
+}
+html .brand-portal .bg-amber-400,
+html .brand-portal .bg-amber-300 { background-color: #cb3a3c !important; color: #fff !important; }
+html .brand-portal header h1 { color: #0f1447 !important; }
+
+/* Latar berwarna dengan gelembung yang bergerak pelan */
+.app-bg { position: relative; isolation: isolate; background-color: #e9ecfb; }
+.app-bg::before {
+  content: ''; position: fixed; inset: -15%; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(circle at 18% 16%, rgba(203,58,60,.38), transparent 34%),
+    radial-gradient(circle at 86% 24%, rgba(71,79,150,.50), transparent 38%),
+    radial-gradient(circle at 12% 78%, rgba(56,189,248,.34), transparent 36%),
+    radial-gradient(circle at 82% 84%, rgba(251,146,60,.34), transparent 34%),
+    radial-gradient(circle at 50% 52%, rgba(167,139,250,.28), transparent 40%);
+  animation: drift 14s ease-in-out infinite alternate;
+}
+@keyframes drift { from { transform: translate3d(-3%,-2%,0) scale(1); } to { transform: translate3d(3%,3%,0) scale(1.08); } }
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+.rise { animation: rise .5s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .app-bg::before, .rise { animation: none; } }

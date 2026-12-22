@@ -272,7 +272,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
     const fullUrl = `${origin}/?token=${token}`;
     const defaultPin = item.student_id === 'std_01' ? '123456' : '654321';
 
-    const textToCopy = `Link Portal Wali Murid Rumah Belajar English:\nNama: ${item.student_name}\nLink: ${fullUrl}\nPIN Masuk: ${defaultPin}`;
+    const textToCopy = `Link Portal Wali Murid Speak Now English Course:\nNama: ${item.student_name}\nLink: ${fullUrl}\nPIN Masuk: ${defaultPin}`;
 
     navigator.clipboard.writeText(textToCopy);
     showToast(`Link akses & PIN untuk wali ${item.student_name} berhasil disalin!`);
@@ -323,12 +323,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
           <div className="flex items-center gap-3 min-w-0">
             <img
               src="/pwa-192x192.png"
-              alt="Logo Rumah Belajar English"
+              alt="Logo Speak Now English Course"
               className="w-10 h-10 rounded-xl object-cover bg-white shrink-0 border border-white/20"
             />
             <div className="min-w-0">
               <h1 className="text-base sm:text-lg font-extrabold text-white leading-tight truncate">
-                Admin Panel · Rumah Belajar English
+                Admin Panel · Speak Now English Course
               </h1>
               <p className="text-xs text-blue-200 font-medium truncate">
                 Pusat Kendali Akademik, Absensi & Keuangan SPP
@@ -892,7 +892,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
             </div>
           </div>
           <p className="text-xs font-semibold text-slate-500">
-            Rumah Belajar English · v2.4
+            Speak Now English Course · v2.4
           </p>
         </div>
       </footer>
