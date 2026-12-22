@@ -15,6 +15,7 @@ import { ClassSessionModal } from './ClassSessionModal.tsx';
 import { BillingSettingsModal } from './BillingSettingsModal.tsx';
 import { PartialPaymentModal } from './PartialPaymentModal.tsx';
 import { syncToGoogleSheets } from '../../lib/supabase.ts';
+import { getCachedStudents } from '../../services/sheetsAuth.ts';
 import {
   CheckCircle2,
   Clock,
@@ -261,20 +262,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
 
   const handleCopyParentLink = (item: AdminPaymentVerification) => {
     const origin = typeof window !== 'undefined' ? window.location.origin : '';
-    const token =
-      item.student_id === 'std_01'
-        ? 'kenzo-404'
-        : item.student_id === 'std_02'
-        ? 'nadira-202'
-        : `${item.student_id}-token`;
+    // Token diambil dari data siswa; PIN tidak ikut disalin
+    const student = getCachedStudents().find(
+      (st) => st.id === item.student_id || st.name === item.student_name
+    );
+    if (!student) {
+      showToast(`Data akun ${item.student_name} belum ada, link tidak bisa dibuat.`);
+      return;
+    }
 
-    const fullUrl = `${origin}/?token=${token}`;
-    const defaultPin = item.student_id === 'std_01' ? '123456' : '654321';
-
-    const textToCopy = `Link Portal Wali Murid Speak Now English Course:\nNama: ${item.student_name}\nLink: ${fullUrl}\nPIN Masuk: ${defaultPin}`;
+    const fullUrl = `${origin}/?token=${student.token}`;
+    const textToCopy = `Link Portal Wali Murid Speak Now English Course:\nNama: ${item.student_name}\nLink: ${fullUrl}\nPIN masuk akan dikirim terpisah oleh admin.`;
 
     navigator.clipboard.writeText(textToCopy);
-    showToast(`Link akses & PIN untuk wali ${item.student_name} berhasil disalin!`);
+    showToast(`Link akses untuk wali ${item.student_name} berhasil disalin!`);
   };
 
   // Filter Data Pembayaran (Mendukung Filter per Rombel Kelas & Filter Status)

@@ -136,7 +136,7 @@ export default function App() {
   // Daftar ID Siswa yang Terhubung / Unlocked di HP Ini (Multi-Child Session)
   const [unlockedStudentIds, setUnlockedStudentIds] = useState<string[]>(() => {
     if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('rbe_unlocked_children');
+      const saved = localStorage.getItem('rbe_unlocked_children_v2');
       if (saved) {
         try {
           const parsed = JSON.parse(saved);
@@ -146,8 +146,8 @@ export default function App() {
         }
       }
     }
-    // Default: Kenzo & Nadira aktif terhubung untuk demo multi-anak
-    return ['std_01', 'std_02'];
+    // Belum ada anak terhubung sebelum PIN-nya diverifikasi
+    return [];
   });
 
   // SISTEM LOGIN 1 KALI (Disimpan di Local Cache Browser Wali Murid)
@@ -161,12 +161,7 @@ export default function App() {
   });
 
   const handleLoginSuccess = () => {
-    setIsAuthenticated(true);
-    if (typeof window !== 'undefined') {
-      // Simpan status login di local cache browser sehingga tidak perlu login lagi
-      localStorage.setItem(`rbe_auth_${currentStudent.id}`, 'true');
-      localStorage.setItem('rbe_active_student_id', currentStudent.id);
-    }
+    handleAddNewChildSuccess(currentStudent);
   };
 
   // Fungsi Beralih Anak secara Instan Tanpa Login Ulang
@@ -184,7 +179,7 @@ export default function App() {
     setUnlockedStudentIds((prev) => {
       const next = Array.from(new Set([...prev, newChild.id]));
       if (typeof window !== 'undefined') {
-        localStorage.setItem('rbe_unlocked_children', JSON.stringify(next));
+        localStorage.setItem('rbe_unlocked_children_v2', JSON.stringify(next));
         localStorage.setItem(`rbe_auth_${newChild.id}`, 'true');
         localStorage.setItem('rbe_active_student_id', newChild.id);
       }
@@ -197,8 +192,12 @@ export default function App() {
   const handleLogout = () => {
     if (typeof window !== 'undefined') {
       localStorage.removeItem(`rbe_auth_${currentStudent.id}`);
+      // Keluar = semua anak di HP ini harus memasukkan PIN lagi
+      unlockedStudentIds.forEach((id) => localStorage.removeItem(`rbe_auth_${id}`));
+      localStorage.removeItem('rbe_unlocked_children_v2');
       sessionStorage.removeItem('rbe_session_unlocked');
     }
+    setUnlockedStudentIds([]);
     setIsAuthenticated(false);
     setIsSessionUnlocked(false);
   };

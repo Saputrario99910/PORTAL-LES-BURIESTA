@@ -34,7 +34,7 @@ export const mockStudents: Student[] = [
     teacher_name: 'Miss Sarah Amalia, S.Pd.',
     teacher_whatsapp: '6281234567890',
     pin: '123456',
-    avatar_url: '/src/assets/images/student_avatar_kenzo_1794226596846.jpg',
+    avatar_url: '/images/student_avatar_kenzo_1794226596846.jpg',
   },
   {
     id: 'std_02',
@@ -48,7 +48,7 @@ export const mockStudents: Student[] = [
     teacher_name: 'Miss Sarah Amalia, S.Pd.',
     teacher_whatsapp: '6281234567890',
     pin: '654321',
-    avatar_url: '/src/assets/images/student_avatar_kenzo_1794226596846.jpg',
+    avatar_url: '/images/student_avatar_kenzo_1794226596846.jpg',
   },
   {
     id: 'std_03',
@@ -62,7 +62,7 @@ export const mockStudents: Student[] = [
     teacher_name: 'Miss Sarah Amalia, S.Pd.',
     teacher_whatsapp: '6281234567890',
     pin: '112233',
-    avatar_url: '/src/assets/images/student_avatar_kenzo_1794226596846.jpg',
+    avatar_url: '/images/student_avatar_kenzo_1794226596846.jpg',
   },
   {
     id: 'std_06',
@@ -76,7 +76,7 @@ export const mockStudents: Student[] = [
     teacher_name: 'Miss Sarah Amalia, S.Pd.',
     teacher_whatsapp: '6281234567890',
     pin: '445566',
-    avatar_url: '/src/assets/images/student_avatar_kenzo_1794226596846.jpg',
+    avatar_url: '/images/student_avatar_kenzo_1794226596846.jpg',
   },
   {
     id: 'std_10',
@@ -90,7 +90,7 @@ export const mockStudents: Student[] = [
     teacher_name: 'Miss Sarah Amalia, S.Pd.',
     teacher_whatsapp: '6281234567890',
     pin: '121212',
-    avatar_url: '/src/assets/images/student_avatar_kenzo_1794226596846.jpg',
+    avatar_url: '/images/student_avatar_kenzo_1794226596846.jpg',
   },
   {
     id: 'std_14',
@@ -104,7 +104,7 @@ export const mockStudents: Student[] = [
     teacher_name: 'Miss Sarah Amalia, S.Pd.',
     teacher_whatsapp: '6281234567890',
     pin: '565656',
-    avatar_url: '/src/assets/images/student_avatar_kenzo_1794226596846.jpg',
+    avatar_url: '/images/student_avatar_kenzo_1794226596846.jpg',
   },
 ];
 
@@ -424,11 +424,11 @@ export const mockGalleryItems: GalleryItem[] = [
     student_id: 'std_01',
     title: 'Lembar Kerja: My Animal Friends',
     date: '7 November 2024',
-    image_url: '/src/assets/images/gallery_worksheet_handwriting_1794226596602.jpg',
+    image_url: '/images/gallery_worksheet_handwriting_1794226596602.jpg',
     caption: 'Hasil tulisan tangan Kenzo pada tema hewan. Tulisannya sangat rapi, ejaan huruf lengkap tanpa coretan, dan mendapatkan stiker bintang emas dari Miss Sarah!',
     category: 'Hasil Belajar Mandiri',
     photos: [
-      '/src/assets/images/gallery_worksheet_handwriting_1794226596602.jpg',
+      '/images/gallery_worksheet_handwriting_1794226596602.jpg',
       'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=800&q=80',
     ],
   },
@@ -437,11 +437,11 @@ export const mockGalleryItems: GalleryItem[] = [
     student_id: 'std_01',
     title: 'Membaca Buku Cerita Bersama Teman',
     date: '24 Oktober 2024',
-    image_url: '/src/assets/images/gallery_classroom_reading_1794226597787.jpg',
+    image_url: '/images/gallery_classroom_reading_1794226597787.jpg',
     caption: 'Sesi santai di sudut baca Speak Now. Kenzo membaca buku dongeng bergambar dan saling bertukar peran tokoh bersama teman sekelas.',
     category: 'Kegiatan Kelas',
     photos: [
-      '/src/assets/images/gallery_classroom_reading_1794226597787.jpg',
+      '/images/gallery_classroom_reading_1794226597787.jpg',
       'https://images.unsplash.com/photo-1577896851231-70ef18881754?auto=format&fit=crop&w=800&q=80',
       'https://images.unsplash.com/photo-1497633762265-9d179a990aa6?auto=format&fit=crop&w=800&q=80',
     ],
@@ -451,11 +451,11 @@ export const mockGalleryItems: GalleryItem[] = [
     student_id: 'std_01',
     title: 'Presentasi Karya: My Adventure at Home',
     date: '31 Oktober 2024',
-    image_url: '/src/assets/images/gallery_presentation_showandtell_1794226598069.jpg',
+    image_url: '/images/gallery_presentation_showandtell_1794226598069.jpg',
     caption: 'Momen berani dan membanggakan! Kenzo memegang poster hasil gambarnya sendiri sambil menceritakan aktivitas rumah dalam 5 kalimat bahasa Inggris.',
     category: 'Show and Tell',
     photos: [
-      '/src/assets/images/gallery_presentation_showandtell_1794226598069.jpg',
+      '/images/gallery_presentation_showandtell_1794226598069.jpg',
       'https://images.unsplash.com/photo-1427504494785-3a9ca7044f45?auto=format&fit=crop&w=800&q=80',
     ],
   },
