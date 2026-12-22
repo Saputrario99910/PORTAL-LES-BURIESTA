@@ -2,6 +2,11 @@
 declare const self: ServiceWorkerGlobalScope;
 
 import { cleanupOutdatedCaches, precacheAndRoute } from 'workbox-precaching';
+import { clientsClaim } from 'workbox-core';
+
+// Versi baru langsung aktif (wajib untuk registerType 'autoUpdate' + injectManifest)
+self.skipWaiting();
+clientsClaim();
 
 // Workbox Precache List yang diinjeksi oleh vite-plugin-pwa
 precacheAndRoute(self.__WB_MANIFEST || []);
