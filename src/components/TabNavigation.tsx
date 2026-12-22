@@ -13,12 +13,14 @@ interface TabNavigationProps {
   activeTab: ActiveTabType;
   onChangeTab: (tab: ActiveTabType) => void;
   unpaidCount: number;
+  showLessons: boolean;
 }
 
 export const TabNavigation: React.FC<TabNavigationProps> = ({
   activeTab,
   onChangeTab,
   unpaidCount,
+  showLessons,
 }) => {
   const tabs = [
     {
@@ -59,6 +61,8 @@ export const TabNavigation: React.FC<TabNavigationProps> = ({
     },
   ];
 
+  const visibleTabs = tabs.filter((t) => t.id !== 'learning_plan' || showLessons);
+
   // Helper fungsi untuk menggulir halaman tepat ke awal konten tab baru
   const handleTabClick = (tabId: ActiveTabType) => {
     onChangeTab(tabId);
@@ -84,7 +88,7 @@ export const TabNavigation: React.FC<TabNavigationProps> = ({
       {/* 1. Menu besar berwarna */}
       <h2 className="text-lg font-extrabold text-[#0f1447] mb-2">Mau lihat apa?</h2>
       <div className="grid grid-cols-2 gap-3">
-        {tabs.map((tab, i) => {
+        {visibleTabs.map((tab, i) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
 
@@ -95,7 +99,7 @@ export const TabNavigation: React.FC<TabNavigationProps> = ({
               onClick={() => handleTabClick(tab.id)}
               aria-pressed={isActive}
               style={{ animationDelay: `${i * 70}ms` }}
-              className={`rise relative flex items-center gap-3 p-3 rounded-3xl bg-white text-left shadow-md border-4 active:scale-95 transition-transform last:col-span-2 ${
+              className={`rise relative flex items-center gap-3 p-3 rounded-3xl bg-white text-left shadow-md border-4 active:scale-95 transition-transform ${visibleTabs.length % 2 ? 'last:col-span-2' : ''} ${
                 isActive ? 'border-[#0f1447]' : 'border-transparent'
               }`}
             >
@@ -122,7 +126,7 @@ export const TabNavigation: React.FC<TabNavigationProps> = ({
         className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t-2 border-slate-200 shadow-2xl px-2 py-1.5"
       >
         <div className="max-w-md mx-auto flex items-center justify-around gap-1">
-          {tabs.map((tab) => {
+          {visibleTabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
 

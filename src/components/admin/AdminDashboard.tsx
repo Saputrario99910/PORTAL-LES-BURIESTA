@@ -15,6 +15,7 @@ import { ClassSessionModal } from './ClassSessionModal.tsx';
 import { BillingSettingsModal } from './BillingSettingsModal.tsx';
 import { PartialPaymentModal } from './PartialPaymentModal.tsx';
 import { syncToGoogleSheets } from '../../lib/supabase.ts';
+import { LearningPlanModal } from '../tutor/LearningPlanModal.tsx';
 import { getCachedStudents } from '../../services/sheetsAuth.ts';
 import {
   CheckCircle2,
@@ -61,6 +62,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
   
   // Modal Khusus Sesi Mengajar & Penilaian Per Kelas
   const [selectedTeachingClass, setSelectedTeachingClass] = useState<TeachingClass | null>(null);
+  const [showMaterialModal, setShowMaterialModal] = useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Billing Rules
@@ -359,6 +361,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
       </header>
 
       {/* Konten Utama */}
+      {showMaterialModal && (
+        <LearningPlanModal
+          onClose={() => setShowMaterialModal(false)}
+          onSuccess={() => {
+            setShowMaterialModal(false);
+            showToast('Materi tersimpan dan bisa dilihat wali murid.');
+          }}
+        />
+      )}
+
       <main className="w-full max-w-7xl mx-auto px-3 sm:px-6 pt-6 space-y-7 overflow-x-hidden">
         
         {/* Sorotan logo */}
@@ -391,6 +403,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
             >
               <PlusCircle className="w-4 h-4 text-white" />
               <span>Upload Foto Kegiatan</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowMaterialModal(true)}
+              className="inline-flex items-center gap-2 px-4 py-2 bg-blue-900 text-white font-black text-xs sm:text-sm rounded-xl shadow-sm active:scale-95 shrink-0 self-start sm:self-auto"
+            >
+              <PlusCircle className="w-4 h-4" />
+              <span>Isi Materi (opsional)</span>
             </button>
           </div>
 
@@ -425,10 +445,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
                     <div className="flex items-center gap-1.5">
                       <Calendar className="w-3.5 h-3.5 text-blue-900" />
                       <span>{cls.schedule}</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <BookOpen className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>Kurikulum: {cls.total_meetings} Pertemuan</span>
                     </div>
                   </div>
                 </div>

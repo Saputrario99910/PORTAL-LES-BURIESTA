@@ -65,3 +65,19 @@ export async function fetchSheetStudents(): Promise<Student[]> {
   if (students.length > 0) localStorage.setItem(CACHE_KEY, JSON.stringify(students));
   return students;
 }
+
+export interface LessonMaterial {
+  date: string;
+  class_name: string;
+  title: string;
+  description: string;
+}
+
+export async function fetchMaterials(): Promise<LessonMaterial[]> {
+  const result = await callSheet('list_materials', {});
+  return result.materials || [];
+}
+
+export async function addMaterial(className: string, title: string, description: string): Promise<void> {
+  await callSheet('add_material', { class_name: className, title, description });
+}

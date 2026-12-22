@@ -207,6 +207,38 @@ function handleStudentAction(action, data) {
   return { status: "success", valid: false, message: "Data siswa tidak ditemukan." };
 }
 
+// Tab "Materi Pelajaran": A Tanggal, B Kelas, C Nama Materi, D Deskripsi
+function handleMaterialAction(action, data) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName("Materi Pelajaran");
+  if (!sheet) {
+    sheet = ss.insertSheet("Materi Pelajaran");
+    sheet.appendRow(["Tanggal", "Kelas", "Nama Materi", "Deskripsi Singkat"]);
+    sheet.getRange("A1:D1").setFontWeight("bold");
+    sheet.setFrozenRows(1);
+  }
+
+  if (action === "add_material") {
+    // Awalan = + - @ diberi tanda petik agar tidak dianggap rumus
+    var clean = function (v) {
+      var text = String(v || "").trim().slice(0, 300);
+      return /^[=+\-@]/.test(text) ? "'" + text : text;
+    };
+    if (!clean(data.class_name) || !clean(data.title)) {
+      return { status: "error", message: "Kelas dan nama materi wajib diisi." };
+    }
+    var today = Utilities.formatDate(new Date(), "Asia/Jakarta", "dd/MM/yyyy");
+    sheet.appendRow([today, clean(data.class_name), clean(data.title), clean(data.description)]);
+    return { status: "success" };
+  }
+
+  var materials = sheet.getDataRange().getDisplayValues().slice(1)
+    .filter(function (r) { return r[1] && r[2]; })
+    .map(function (r) { return { date: r[0], class_name: r[1].trim(), title: r[2], description: r[3] }; })
+    .reverse(); // terbaru di atas
+  return { status: "success", materials: materials };
+}
+
 function doPost(e) {
   try {
     var rawData = e.postData.contents;
@@ -228,6 +260,11 @@ function doPost(e) {
     // AKUN SISWA (mode sementara selama Supabase belum tersedia)
     if (action === "list_students" || action === "verify_pin" || action === "update_pin") {
       return jsonResponse(handleStudentAction(action, data));
+    }
+
+    // MATERI PELAJARAN (opsional)
+    if (action === "list_materials" || action === "add_material") {
+      return jsonResponse(handleMaterialAction(action, data));
     }
 
     // 2. CEK IDEMPOTENSI (Mencegah Baris Duplikat jika di-retry atau diklik ganda)

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { X, Check, BookOpen, Target, Users } from 'lucide-react';
+import { addMaterial, getCachedStudents, useSpreadsheetAuth } from '../../services/sheetsAuth.ts';
 
 interface LearningPlanModalProps {
   onClose: () => void;
@@ -7,22 +8,33 @@ interface LearningPlanModalProps {
 }
 
 export const LearningPlanModal: React.FC<LearningPlanModalProps> = ({ onClose, onSuccess }) => {
-  const [selectedClass, setSelectedClass] = useState<string>('Kids A (Primary Explorer)');
+  const [selectedClass, setSelectedClass] = useState<string>(
+    () => getCachedStudents()[0]?.class_name || ''
+  );
+  const [isSaving, setIsSaving] = useState<boolean>(false);
+  const classOptions = Array.from(new Set(getCachedStudents().map((st) => st.class_name)));
   const [topic, setTopic] = useState<string>('');
   const [objective, setObjective] = useState<string>('');
   const [error, setError] = useState<string>('');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!topic.trim()) {
-      setError('Silakan isi topik pembelajaran.');
+      setError('Silakan isi nama materi.');
       return;
     }
-    if (!objective.trim()) {
-      setError('Silakan isi tujuan pembelajaran.');
+    if (!useSpreadsheetAuth) {
+      setError('Spreadsheet belum tersambung, materi tidak bisa disimpan.');
       return;
     }
-    onSuccess();
+    setIsSaving(true);
+    try {
+      await addMaterial(selectedClass, topic.trim(), objective.trim());
+      onSuccess();
+    } catch {
+      setError('Materi gagal disimpan. Coba lagi.');
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -44,10 +56,10 @@ export const LearningPlanModal: React.FC<LearningPlanModalProps> = ({ onClose, o
             </div>
             <div>
               <h3 className="text-xl font-black text-slate-900 leading-tight">
-                Isi Rencana Belajar
+                Isi Materi Pelajaran
               </h3>
               <span className="text-xs text-slate-500 font-medium">
-                Buat silabus materi pertemuan untuk kelas
+                Cukup nama materi, deskripsi boleh dikosongkan
               </span>
             </div>
           </div>
@@ -81,9 +93,11 @@ export const LearningPlanModal: React.FC<LearningPlanModalProps> = ({ onClose, o
               onChange={(e) => setSelectedClass(e.target.value)}
               className="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border-2 border-slate-300 bg-white text-slate-900 font-bold text-sm focus:border-blue-900 focus:ring-2 focus:ring-blue-100 outline-hidden transition-all"
             >
-              <option value="Kids A (Primary Explorer)">Kids A (Primary Explorer - 15:30)</option>
-              <option value="Teens 1 (Intermediate Young)">Teens 1 (Intermediate Young - 17:00)</option>
-              <option value="Kids B (Beginner Phonics)">Kids B (Beginner Phonics - 14:00)</option>
+              {classOptions.map((cls) => (
+                <option key={cls} value={cls}>
+                  {cls}
+                </option>
+              ))}
             </select>
           </div>
 
@@ -91,7 +105,7 @@ export const LearningPlanModal: React.FC<LearningPlanModalProps> = ({ onClose, o
           <div>
             <label className="block text-xs sm:text-sm font-extrabold text-slate-900 mb-1.5 flex items-center gap-1.5">
               <BookOpen className="w-4 h-4 text-blue-800" />
-              Topik Pembelajaran:
+              Nama materi:
             </label>
             <input
               type="text"
@@ -109,7 +123,7 @@ export const LearningPlanModal: React.FC<LearningPlanModalProps> = ({ onClose, o
           <div>
             <label className="block text-xs sm:text-sm font-extrabold text-slate-900 mb-1.5 flex items-center gap-1.5">
               <Target className="w-4 h-4 text-blue-800" />
-              Tujuan Pembelajaran:
+              Deskripsi singkat (opsional):
             </label>
             <textarea
               rows={3}
@@ -118,7 +132,7 @@ export const LearningPlanModal: React.FC<LearningPlanModalProps> = ({ onClose, o
                 setObjective(e.target.value);
                 setError('');
               }}
-              placeholder="Contoh: Ananda mampu menyebutkan 10 nama makanan dan minuman serta berlatih memesan dengan sopan."
+              placeholder="Contoh: Belajar nama makanan dan cara memesan."
               className="w-full p-3 rounded-xl border-2 border-slate-300 text-slate-900 font-medium text-sm focus:border-blue-900 focus:ring-2 focus:ring-blue-100 outline-hidden transition-all resize-none"
             />
           </div>
@@ -134,10 +148,11 @@ export const LearningPlanModal: React.FC<LearningPlanModalProps> = ({ onClose, o
             </button>
             <button
               type="submit"
+              disabled={isSaving}
               className="px-6 py-2.5 rounded-xl bg-blue-900 hover:bg-blue-950 active:bg-blue-800 text-white font-extrabold text-sm flex items-center gap-2 shadow-md transition-all active:scale-95"
             >
               <Check className="w-4 h-4 text-amber-400" />
-              <span>Simpan Rencana</span>
+              <span>{isSaving ? 'Menyimpan...' : 'Simpan Materi'}</span>
             </button>
           </div>
         </form>

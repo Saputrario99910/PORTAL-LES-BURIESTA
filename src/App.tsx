@@ -6,11 +6,10 @@ import {
   mockTuitionRecords,
   mockLearningPlans,
   mockUnitExamResults,
-  mockBookCurriculum,
   courseBankAccounts,
   initialInstitutionConfig,
 } from './data/mockData.ts';
-import { useSpreadsheetAuth, getCachedStudents, fetchSheetStudents } from './services/sheetsAuth.ts';
+import { useSpreadsheetAuth, getCachedStudents, fetchSheetStudents, fetchMaterials, LessonMaterial } from './services/sheetsAuth.ts';
 import { Student, TuitionRecord, InstitutionConfig } from './types/index.ts';
 import { StudentProfileHeader } from './components/StudentProfileHeader.tsx';
 import { TabNavigation, ActiveTabType } from './components/TabNavigation.tsx';
@@ -262,6 +261,16 @@ export default function App() {
     setActiveTab(nextTab);
   };
 
+  // Materi pelajaran (opsional): menu hanya muncul jika ada isinya
+  const [materials, setMaterials] = useState<LessonMaterial[]>([]);
+  useEffect(() => {
+    if (!useSpreadsheetAuth || !isAuthenticated) return;
+    fetchMaterials()
+      .then(setMaterials)
+      .catch((e) => console.warn('Gagal memuat materi:', e));
+  }, [isAuthenticated]);
+  const classMaterials = materials.filter((m) => m.class_name === currentStudent.class_name);
+
   // State Status Pembayaran Iuran
   const [tuitionRecords, setTuitionRecords] = useState<TuitionRecord[]>(() => {
     if (typeof window !== 'undefined') {
@@ -466,6 +475,7 @@ export default function App() {
             activeTab={activeTab}
             onChangeTab={handleChangeTab}
             unpaidCount={unpaidCount}
+            showLessons={classMaterials.length > 0}
           />
         </section>
 
@@ -482,7 +492,7 @@ export default function App() {
             <ExamResultsTab results={studentExamResults} studentName={currentStudent.nickname} />
           )}
           {activeTab === 'learning_plan' && (
-            <LearningPlanTab curriculums={mockBookCurriculum} />
+            <LearningPlanTab materials={classMaterials} />
           )}
           {activeTab === 'gallery' && <GalleryTab items={studentGallery} />}
           {activeTab === 'tuition' && (
