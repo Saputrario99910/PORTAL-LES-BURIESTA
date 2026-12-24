@@ -155,8 +155,21 @@ function clientProfile(row) {
   return { student: profile, scores: scores };
 }
 
+// Tab salinan hidup dari file klien: isinya berubah sendiri saat klien mengedit.
+// Jangan mengetik di tab ini, karena akan memutus salinannya.
+var MIRROR_TABS = { "Nilai (Score Siswa)": "SCORE SISWA", "Nilai (Score)": "SCORE" };
+
+function linkScoreTabs() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  Object.keys(MIRROR_TABS).forEach(function (name) {
+    var sheet = ss.getSheetByName(name) || ss.insertSheet(name);
+    sheet.getRange(1, 1).setFormula('=IMPORTRANGE("' + clientSheetId() + '", "\'' + MIRROR_TABS[name] + '\'!A1:Z500")');
+  });
+}
+
 // JALANKAN SEKALI dari editor: memberi izin membaca spreadsheet klien dan membuat kode + PIN
 function setupKlien() {
   var count = syncStudents().length;
+  linkScoreTabs();
   Logger.log(count + " siswa siap. Kode dan PIN ada di tab 'Data Akun Siswa'.");
 }
