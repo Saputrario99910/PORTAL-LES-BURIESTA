@@ -154,6 +154,24 @@ function jsonResponse(obj) {
     .setMimeType(ContentService.MimeType.JSON);
 }
 
+// Kunci akses wali: diberikan setelah PIN benar, otomatis batal jika PIN diganti
+function accessKey(token, pin) {
+  var props = PropertiesService.getScriptProperties();
+  var serverKey = props.getProperty("ACCESS_SIGNING_KEY");
+  if (!serverKey) {
+    serverKey = Utilities.getUuid() + Utilities.getUuid();
+    props.setProperty("ACCESS_SIGNING_KEY", serverKey);
+  }
+  return Utilities.base64Encode(Utilities.computeHmacSha256Signature(token + "|" + pin, serverKey));
+}
+
+// Angka berawalan 0 sering dipotong oleh Sheets (012345 -> 12345)
+function normalizePin(value) {
+  var pin = String(value || "").trim();
+  while (pin && pin.length < 6) pin = "0" + pin;
+  return pin;
+}
+
 // Kolom tab "Data Akun Siswa": A ID, B Token, C Nama, D Panggilan, E Kelas,
 // F PIN, G WhatsApp Guru, H Jadwal, I Tutor
 function handleStudentAction(action, data) {
@@ -184,9 +202,7 @@ function handleStudentAction(action, data) {
   for (var i = 0; i < rows.length; i++) {
     if (rows[i][1].trim() !== token || !token) continue;
 
-    var stored = rows[i][5].trim();
-    // Angka berawalan 0 sering dipotong oleh Sheets (012345 -> 12345)
-    while (stored && stored.length < 6) stored = "0" + stored;
+    var stored = normalizePin(rows[i][5]);
     var given = String(action === "update_pin" ? data.old_pin : data.pin);
 
     if (!stored || given !== stored) {
@@ -200,9 +216,9 @@ function handleStudentAction(action, data) {
         return { status: "success", valid: false, message: "PIN baru harus 6 angka." };
       }
       sheet.getRange(i + 2, 6).setNumberFormat("@").setValue(String(data.new_pin));
-      return { status: "success", valid: true, message: "PIN berhasil diperbarui." };
+      return { status: "success", valid: true, message: "PIN berhasil diperbarui.", access_key: accessKey(token, String(data.new_pin)) };
     }
-    return { status: "success", valid: true, message: "Verifikasi PIN berhasil." };
+    return { status: "success", valid: true, message: "Verifikasi PIN berhasil.", access_key: accessKey(token, stored) };
   }
   return { status: "success", valid: false, message: "Data siswa tidak ditemukan." };
 }
@@ -287,7 +303,7 @@ function findStudent(token) {
   if (!sheet || !token) return null;
   var rows = sheet.getDataRange().getDisplayValues().slice(1);
   for (var i = 0; i < rows.length; i++) {
-    if (rows[i][1].trim() === token) return { token: token, name: rows[i][2] };
+    if (rows[i][1].trim() === token) return { token: token, name: rows[i][2], pin: normalizePin(rows[i][5]) };
   }
   return null;
 }
@@ -305,6 +321,12 @@ function saveImage(folderName, dataUrl, fileName) {
 function handleUploadAction(action, data) {
   var student = findStudent(String(data.token || "").trim());
   if (!student) return { status: "error", message: "Data siswa tidak ditemukan." };
+
+  // Data milik anak hanya untuk wali yang PIN-nya sudah diperiksa (upload_photo: password admin)
+  if (action !== "upload_photo" &&
+      (!student.pin || data.access_key !== accessKey(student.token, student.pin))) {
+    return { status: "unauthorized", message: "SESI_BERAKHIR" };
+  }
 
   var galleryHeader = ["Tanggal", "Token", "Nama Siswa", "Keterangan", "ID File"];
   var now = new Date();

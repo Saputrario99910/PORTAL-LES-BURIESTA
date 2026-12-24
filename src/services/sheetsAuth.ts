@@ -10,6 +10,15 @@ export const useSpreadsheetAuth =
   import.meta.env.VITE_PIN_SOURCE === 'spreadsheet' && Boolean(googleSheetsWebhookUrl);
 
 const CACHE_KEY = 'rbe_sheet_students';
+const ACCESS_PREFIX = 'rbe_access_';
+export const SESSION_EXPIRED = 'SESI_BERAKHIR';
+
+export const hasAccessKey = (token: string) => Boolean(localStorage.getItem(ACCESS_PREFIX + token));
+export const clearAccessKeys = () =>
+  Object.keys(localStorage)
+    .filter((k) => k.startsWith(ACCESS_PREFIX))
+    .forEach((k) => localStorage.removeItem(k));
+const accessKeyFor = (token: string) => localStorage.getItem(ACCESS_PREFIX + token) || '';
 
 async function callSheet(action: string, data: Record<string, string>) {
   const response = await fetch(googleSheetsWebhookUrl, {
@@ -41,6 +50,7 @@ export async function sheetPinRequest(
 ): Promise<{ success: boolean; message: string }> {
   try {
     const result = await callSheet(action, data);
+    if (result.access_key) localStorage.setItem(ACCESS_PREFIX + data.token, result.access_key);
     return { success: result.valid === true, message: result.message };
   } catch (e) {
     console.warn('Gagal menghubungi spreadsheet:', e);
@@ -121,11 +131,18 @@ export async function uploadPhoto(token: string, caption: string, image: string)
 }
 
 export async function uploadProof(data: Record<string, string>): Promise<void> {
-  await callSheet('upload_proof', data);
+  try {
+    await callSheet('upload_proof', { ...data, access_key: accessKeyFor(data.token) });
+  } catch (e) {
+    if ((e as Error).message === SESSION_EXPIRED) {
+      throw new Error('Sesi berakhir. Keluar akun, lalu masuk lagi dengan PIN.');
+    }
+    throw e;
+  }
 }
 
 export async function fetchGallery(token: string): Promise<GalleryItem[]> {
-  const result = await callSheet('list_gallery', { token });
+  const result = await callSheet('list_gallery', { token, access_key: accessKeyFor(token) });
   return result.photos.map((p: { date: string; caption: string; file_id: string }) => ({
     id: p.file_id,
     student_id: token,

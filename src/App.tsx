@@ -9,7 +9,7 @@ import {
   courseBankAccounts,
   initialInstitutionConfig,
 } from './data/mockData.ts';
-import { useSpreadsheetAuth, getCachedStudents, fetchSheetStudents, fetchMaterials, fetchGallery, LessonMaterial } from './services/sheetsAuth.ts';
+import { useSpreadsheetAuth, getCachedStudents, fetchSheetStudents, fetchMaterials, fetchGallery, hasAccessKey, clearAccessKeys, SESSION_EXPIRED, LessonMaterial } from './services/sheetsAuth.ts';
 import { Student, TuitionRecord, InstitutionConfig } from './types/index.ts';
 import { StudentProfileHeader } from './components/StudentProfileHeader.tsx';
 import { TabNavigation, ActiveTabType } from './components/TabNavigation.tsx';
@@ -165,7 +165,8 @@ export default function App() {
     if (typeof window !== 'undefined') {
       // Cek apakah wali murid untuk siswa ini sudah pernah login sebelumnya di HP ini
       const cachedAuth = localStorage.getItem(`rbe_auth_${currentStudent.id}`);
-      return cachedAuth === 'true';
+      // Login lama tanpa kunci akses harus memasukkan PIN sekali lagi
+      return cachedAuth === 'true' && (!useSpreadsheetAuth || hasAccessKey(currentStudent.token));
     }
     return false;
   });
@@ -181,7 +182,7 @@ export default function App() {
       localStorage.setItem('rbe_active_student_id', selected.id);
       localStorage.setItem(`rbe_auth_${selected.id}`, 'true');
     }
-    setIsAuthenticated(true);
+    setIsAuthenticated(!useSpreadsheetAuth || hasAccessKey(selected.token));
   };
 
   // Callback saat anak baru berhasil dihubungkan via verifikasi PIN 1x
@@ -205,6 +206,7 @@ export default function App() {
       // Keluar = semua anak di HP ini harus memasukkan PIN lagi
       unlockedStudentIds.forEach((id) => localStorage.removeItem(`rbe_auth_${id}`));
       localStorage.removeItem('rbe_unlocked_children_v2');
+      clearAccessKeys();
       sessionStorage.removeItem('rbe_session_unlocked');
     }
     setUnlockedStudentIds([]);
@@ -290,7 +292,11 @@ export default function App() {
     let active = true;
     fetchGallery(currentStudent.token)
       .then((items) => active && setDriveGallery(items))
-      .catch((e) => console.warn('Gagal memuat foto:', e));
+      .catch((e) => {
+        // PIN sudah diganti di tempat lain: minta masuk lagi
+        if (active && e.message === SESSION_EXPIRED) setIsAuthenticated(false);
+        else console.warn('Gagal memuat foto:', e);
+      });
     return () => {
       active = false;
     };
