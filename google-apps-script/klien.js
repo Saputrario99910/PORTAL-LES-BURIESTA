@@ -88,7 +88,8 @@ function syncStudents() {
       }
       active.push({
         id: row[0] || row[1], token: row[1].trim(), name: s.name, nickname: row[3],
-        class_level: s.class_name, teacher_whatsapp: row[6], schedule: s.schedule, teacher_name: row[8]
+        class_level: s.class_name, teacher_whatsapp: row[6], schedule: s.schedule, teacher_name: row[8],
+        parent_whatsapp: String(s.row[5] || "") // untuk tombol kirim tagihan (admin saja)
       });
     });
 

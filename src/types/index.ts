@@ -27,6 +27,7 @@ export interface Student {
   pin?: string; // Optional: Plaintext PIN dihilangkan dari DB, hanya ada di mock data
   pin_updated_at?: string;
   avatar_url: string;
+  parent_whatsapp?: string; // hanya terisi di daftar siswa admin
   details?: { birth_place: string; birth_date: string; address: string; parent_whatsapp: string };
 }
 

@@ -47,7 +47,17 @@ interface AdminDashboardProps {
 }
 
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }) => {
-  const [payments, setPayments] = useState<AdminPaymentVerification[]>(initialAdminPayments);
+  // Tagihan disimpan di perangkat admin agar tidak hilang saat halaman dimuat ulang
+  const [payments, setPayments] = useState<AdminPaymentVerification[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('rbe_admin_payments') || 'null') || initialAdminPayments;
+    } catch {
+      return initialAdminPayments;
+    }
+  });
+  React.useEffect(() => {
+    localStorage.setItem('rbe_admin_payments', JSON.stringify(payments));
+  }, [payments]);
   const [activeFilter, setActiveFilter] = useState<'menunggu' | 'lunas' | 'cicilan' | 'semua'>('semua');
   const [selectedClassFilter, setSelectedClassFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -285,6 +295,30 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
 
     navigator.clipboard.writeText(textToCopy);
     showToast(`Link akses untuk wali ${item.student_name} berhasil disalin!`);
+  };
+
+  // Membuka chat WhatsApp wali dengan pesan tagihan siap kirim
+  const handleSendBill = (item: AdminPaymentVerification) => {
+    const student = getCachedStudents().find(
+      (st) => st.id === item.student_id || st.name === item.student_name
+    );
+    const digits = (student?.parent_whatsapp || '').replace(/\D/g, '');
+    const phone = digits.replace(/^0/, '62').replace(/^8/, '628');
+    const remaining = item.remaining_amount !== undefined ? item.remaining_amount : item.amount;
+    const origin = import.meta.env.VITE_PARENT_URL || window.location.origin;
+    const message = [
+      'Halo Ayah/Bunda, berikut tagihan les Speak Now English Course.',
+      '',
+      `Nama: ${item.student_name}`,
+      `Tagihan: ${item.billing_title || 'SPP Bulanan'} (${item.billing_month})`,
+      `Jumlah: ${formatRupiah(remaining)}`,
+      item.upload_date?.startsWith('Jatuh tempo') ? item.upload_date : '',
+      '',
+      student ? `Portal wali: ${origin}/?token=${student.token}` : '',
+      'Terima kasih.',
+    ].filter((line, i, all) => line || all[i - 1]).join('\n');
+    if (!phone) showToast(`Nomor WA wali ${item.student_name} belum ada, pilih kontaknya di WhatsApp.`);
+    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`, '_blank');
   };
 
   // Filter Data Pembayaran (Mendukung Filter per Rombel Kelas & Filter Status)
@@ -738,6 +772,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
                     <tr key={item.id} className="hover:bg-slate-50 transition-colors">
                       <td className="py-3 px-4 font-extrabold text-slate-900">
                         {item.student_name}
+                        {item.status !== 'lunas' && (
+                          <button
+                            type="button"
+                            onClick={() => handleSendBill(item)}
+                            className="mt-1.5 block whitespace-nowrap px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs"
+                          >
+                            Kirim Tagihan WA
+                          </button>
+                        )}
                       </td>
                       <td className="py-3 px-4">
                         {item.class_name && (
