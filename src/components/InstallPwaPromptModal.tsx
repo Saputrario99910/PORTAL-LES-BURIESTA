@@ -40,15 +40,12 @@ export const InstallPwaPromptModal: React.FC = () => {
     setShowPrompt(true);
 
     // Listener browser Android/Chrome untuk memicu prompt install otomatis
-    const handleBeforeInstallPrompt = (e: Event) => {
-      e.preventDefault();
-      setDeferredPrompt(e as BeforeInstallPromptEvent);
-    };
-
-    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    const takePrompt = () => setDeferredPrompt((window as any).__installPrompt || null);
+    takePrompt();
+    window.addEventListener('install-prompt-ready', takePrompt);
 
     return () => {
-      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+      window.removeEventListener('install-prompt-ready', takePrompt);
     };
   }, []);
 
@@ -62,6 +59,7 @@ export const InstallPwaPromptModal: React.FC = () => {
           setShowPrompt(false);
         }
         setDeferredPrompt(null);
+        (window as any).__installPrompt = null; // hanya bisa dipakai sekali
       } catch (err) {
         setShowAndroidManualTip(true);
       }
