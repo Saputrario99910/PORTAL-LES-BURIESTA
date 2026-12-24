@@ -262,9 +262,7 @@ export const TuitionTab: React.FC<TuitionTabProps> = ({
 
   const handleSendWhatsAppNotification = (record: TuitionRecord) => {
     const message = encodeURIComponent(
-      `Halo Miss Sarah, saya wali dari ${student.name} (${student.nickname}).\n\nSaya sudah melakukan pembayaran iuran les bahasa Inggris untuk periode *${record.period}* sebesar *${formatRupiah(
-        record.amount
-      )}*.\n\nMohon konfirmasi dan verifikasinya ya Miss. Terima kasih!`
+      `Halo Admin Les, saya wali dari ${student.name} (${student.nickname}).\n\nSaya sudah melakukan pembayaran iuran les bahasa Inggris untuk periode *${record.period}* ${record.amount > 0 ? `sebesar *${formatRupiah(record.amount)}*` : ''}.\n\nMohon konfirmasi dan verifikasinya ya. Terima kasih!`
     );
     window.open(`https://wa.me/${student.teacher_whatsapp}?text=${message}`, '_blank');
   };
@@ -274,12 +272,33 @@ export const TuitionTab: React.FC<TuitionTabProps> = ({
       {/* Keterangan Tab */}
       <div className="bg-emerald-50 rounded-2xl p-4 border border-emerald-200">
         <h3 className="text-lg sm:text-xl font-extrabold text-emerald-950">
-          Status Iuran / SPP Les (3 Bulan Terakhir)
+          Status Iuran / SPP Les
         </h3>
         <p className="text-sm sm:text-base text-emerald-900 mt-1">
           Pantau riwayat pembayaran iuran ananda secara transparan. Anda dapat membayar via transfer bank, QRIS, atau bayar langsung secara tunai di tempat.
         </p>
       </div>
+
+      {records.length === 0 && (
+        <div className="bg-white rounded-2xl border-2 border-slate-200 p-5 text-center space-y-3">
+          <p className="font-bold text-slate-600">Belum ada tagihan.</p>
+          <button
+            type="button"
+            onClick={() =>
+              openPaymentModal({
+                id: 'bukti-bebas',
+                student_id: student.id,
+                period: new Date().toLocaleDateString('id-ID', { month: 'long', year: 'numeric' }),
+                amount: 0,
+                status: 'belum',
+              } as TuitionRecord)
+            }
+            className="w-full min-h-[48px] rounded-xl bg-blue-900 text-white font-extrabold"
+          >
+            Kirim Bukti Transfer
+          </button>
+        </div>
+      )}
 
       {/* Kartu Status 3 Bulan */}
       <div className="space-y-3.5">
@@ -477,6 +496,7 @@ export const TuitionTab: React.FC<TuitionTabProps> = ({
       </div>
 
       {/* Bagian Rekening Pembayaran Resmi */}
+      {bankAccounts.length > 0 && (
       <div className="bg-white rounded-2xl border-2 border-slate-300 p-4 sm:p-5 shadow-xs">
         <div className="flex items-center gap-2 mb-3">
           <CreditCard className="w-6 h-6 text-blue-900 shrink-0" />
@@ -544,6 +564,8 @@ export const TuitionTab: React.FC<TuitionTabProps> = ({
           })}
         </div>
       </div>
+
+      )}
 
       {/* 5. Modal Konfirmasi Cepat "Saya sudah transfer, mohon verifikasi" */}
       {showDirectPayModal && directPayRecord && (() => {
@@ -696,7 +718,7 @@ export const TuitionTab: React.FC<TuitionTabProps> = ({
               )}
 
               <p className="text-[11px] text-slate-500 leading-relaxed">
-                Status akan diperbarui menjadi <strong>Menunggu Verifikasi</strong>. Miss Sarah akan memeriksa mutasi bank dan menandai lunas.
+                Status akan diperbarui menjadi <strong>Menunggu Verifikasi</strong>. Admin akan memeriksa mutasi bank dan menandai lunas.
               </p>
 
               <div className="pt-2 flex gap-2">
@@ -767,7 +789,7 @@ export const TuitionTab: React.FC<TuitionTabProps> = ({
                     className="w-full min-h-[48px] px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 shadow-sm"
                   >
                     <MessageCircle className="w-5 h-5" />
-                    <span>Beri Tahu Miss Sarah via WhatsApp</span>
+                    <span>Beri Tahu Admin via WhatsApp</span>
                   </button>
                 </div>
               ) : (
@@ -780,9 +802,11 @@ export const TuitionTab: React.FC<TuitionTabProps> = ({
                     <div className="text-lg font-black text-blue-950">
                       Iuran Bulan {selectedRecordForPayment.period}
                     </div>
-                    <div className="text-xl font-black text-blue-900 font-mono">
-                      {formatRupiah(selectedRecordForPayment.amount)}
-                    </div>
+                    {selectedRecordForPayment.amount > 0 && (
+                      <div className="text-xl font-black text-blue-900 font-mono">
+                        {formatRupiah(selectedRecordForPayment.amount)}
+                      </div>
+                    )}
                   </div>
 
                   {/* Unggah Gambar Struk Transfer */}

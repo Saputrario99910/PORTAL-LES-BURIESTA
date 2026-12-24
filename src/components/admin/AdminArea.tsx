@@ -42,10 +42,13 @@ export default function AdminArea({ path, onNavigate }: AdminAreaProps) {
       <div className="brand-portal app-bg min-h-screen flex items-center justify-center p-4">
         <form onSubmit={handleSubmit} className="bg-white rounded-3xl shadow-xl p-6 w-full max-w-sm space-y-4">
           <img src="/logo-full.png" alt="Speak Now English Course" className="w-full h-auto" />
+          {/* Nama pengguna tetap, agar browser bisa menawarkan simpan & isi otomatis password */}
+          <input type="text" name="username" autoComplete="username" value="admin" readOnly hidden />
           <label className="block font-extrabold text-slate-900">
             Password Admin
             <input
               type="password"
+              name="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               autoComplete="current-password"

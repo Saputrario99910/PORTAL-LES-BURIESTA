@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { getTeachingClasses } from '../../data/teachingClassesData.ts';
 import { AttendanceModal } from '../admin/AttendanceModal.tsx';
 import { LearningPlanModal } from './LearningPlanModal.tsx';
 import { ThemeTogglePill } from '../ThemeTogglePill.tsx';
@@ -32,29 +33,12 @@ export const TutorDashboard: React.FC<TutorDashboardProps> = ({ onNavigate }) =>
     }, 3500);
   };
 
-  // 2 Kelas Mengajar Hari Ini
-  const todayClasses = [
-    {
-      id: 'cls_1',
-      name: 'Kids A',
-      level: 'Primary English Explorer (Kelas 3-4 SD)',
-      time: '15:30 - 17:00 WIB',
-      room: 'Ruang Belajar 1',
-      studentsCount: 6,
-      status: 'Akan Dimulai',
-      colorBadge: 'bg-amber-100 text-amber-900 border-amber-300',
-    },
-    {
-      id: 'cls_2',
-      name: 'Teens 1',
-      level: 'Intermediate Young Storytellers (Kelas 5-6 SD)',
-      time: '17:00 - 18:30 WIB',
-      room: 'Ruang Belajar Utama',
-      studentsCount: 8,
-      status: 'Sesi Sore',
-      colorBadge: 'bg-blue-100 text-blue-900 border-blue-300',
-    },
-  ];
+  const todayClasses = getTeachingClasses().map((c) => ({
+    ...c,
+    time: c.schedule,
+    studentsCount: c.students_count,
+    status: 'Aktif',
+  }));
 
   return (
     <div className="min-h-screen bg-slate-100 text-slate-900 pb-20">
@@ -72,7 +56,7 @@ export const TutorDashboard: React.FC<TutorDashboardProps> = ({ onNavigate }) =>
               </h1>
               <div className="flex items-center gap-1.5 text-xs text-blue-200 font-semibold">
                 <UserCheck className="w-3.5 h-3.5 text-emerald-400" />
-                <span>Tutor: <strong className="text-white">Miss Sarah</strong></span>
+                <span>Tutor: <strong className="text-white">Pengajar</strong></span>
               </div>
             </div>
           </div>
@@ -114,7 +98,7 @@ export const TutorDashboard: React.FC<TutorDashboardProps> = ({ onNavigate }) =>
             </div>
             <div>
               <h2 className="text-xl sm:text-2xl font-black text-slate-900 leading-tight">
-                Selamat Bertugas, Miss Sarah!
+                Selamat Bertugas!
               </h2>
               <p className="text-xs sm:text-sm text-slate-600 font-medium mt-0.5">
                 Kelola kehadiran siswa dan rancang silabus belajar dengan cepat hari ini.
@@ -133,9 +117,9 @@ export const TutorDashboard: React.FC<TutorDashboardProps> = ({ onNavigate }) =>
           <div className="flex items-center justify-between">
             <h3 className="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2">
               <Calendar className="w-5 h-5 text-blue-900" />
-              <span>Jadwal Mengajar Hari Ini</span>
+              <span>Daftar Kelas</span>
             </h3>
-            <span className="text-xs text-slate-500 font-bold">2 Sesi Kelas</span>
+            <span className="text-xs text-slate-500 font-bold">{todayClasses.length} Kelas</span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

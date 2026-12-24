@@ -40,7 +40,7 @@ export const ClassSessionModal: React.FC<ClassSessionModalProps> = ({
   onSuccess,
 }) => {
   const [meetingNumber, setMeetingNumber] = useState<number>(1);
-  const [sessionTopic, setSessionTopic] = useState<string>('Unit 6: Delicious Food & Ordering');
+  const [sessionTopic, setSessionTopic] = useState<string>('');
   const [sessionDate, setSessionDate] = useState<string>(() => {
     const today = new Date();
     return today.toISOString().split('T')[0];

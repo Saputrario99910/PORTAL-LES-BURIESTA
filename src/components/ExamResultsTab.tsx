@@ -58,6 +58,10 @@ export const ExamResultsTab: React.FC<ExamResultsTabProps> = ({ results, student
 
   const polylinePoints = points.map((p) => `${p.x},${p.y}`).join(' ');
 
+  if (results.length === 0) {
+    return <p className="bg-white rounded-2xl border-2 border-slate-200 p-6 text-center font-bold text-slate-600">Belum ada nilai.</p>;
+  }
+
   return (
     <div className="space-y-5">
       {/* 1. Header Ringkasan & Edukasi Wali Murid */}

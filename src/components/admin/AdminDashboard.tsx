@@ -2,11 +2,10 @@ import React, { useState } from 'react';
 import {
   AdminPaymentVerification,
   initialAdminPayments,
-  adminStudentOptions,
   initialRecurringBillingRules,
   RecurringBillingRule,
 } from '../../data/adminMockData.ts';
-import { teachingClassesData, TeachingClass } from '../../data/teachingClassesData.ts';
+import { getTeachingClasses, TeachingClass } from '../../data/teachingClassesData.ts';
 import { InvoiceLineItem } from '../../types/index.ts';
 import { ProofModal } from './ProofModal.tsx';
 import { UploadGalleryModal } from './UploadGalleryModal.tsx';
@@ -67,6 +66,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
 
   // Billing Rules
   const [billingRules, setBillingRules] = useState<RecurringBillingRule[]>(initialRecurringBillingRules);
+
+  const teachingClassesData = getTeachingClasses();
+  const adminStudentOptions = getCachedStudents().map((s) => ({
+    id: s.id,
+    name: s.name,
+    class_name: s.class_name,
+    class_level: s.class_level,
+  }));
 
   const formatRupiah = (amount: number) => {
     return new Intl.NumberFormat('id-ID', {
@@ -557,7 +564,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
                     {billingRules[0]?.title || 'SPP Reguler'}
                   </div>
                   <div className="text-xl font-black text-blue-800 font-mono">
-                    {formatRupiah(billingRules[0]?.default_amount || 250000)}
+                    {billingRules[0] ? formatRupiah(billingRules[0].default_amount) : 'Belum diatur'}
                     <span className="text-xs font-semibold text-slate-600 font-sans"> / siswa</span>
                   </div>
                 </div>
@@ -569,7 +576,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
 
               <div className="mt-4 pt-3 border-t border-blue-100 flex items-center justify-between text-xs">
                 <span className="text-slate-600 font-medium">
-                  Jatuh tempo: Tgl {billingRules[0]?.due_day_of_month || 10}
+                  Jatuh tempo: Tgl {billingRules[0]?.due_day_of_month || '-'}
                 </span>
                 <button
                   type="button"
@@ -903,20 +910,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
       {/* 5. Sync & System Health Footer (Stitch.io Design) */}
       <footer className="mt-auto border-t border-slate-200 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-4">
-            <div className="inline-flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" aria-hidden="true"></span>
-              <span className="text-xs font-semibold text-slate-600">Supabase DB: Connected</span>
-            </div>
-            <div className="inline-flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" aria-hidden="true"></span>
-              <span className="text-xs font-semibold text-slate-600">Google Sheets Backup: Synced</span>
-            </div>
-            <div className="inline-flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-sky-500" aria-hidden="true"></span>
-              <span className="text-xs font-semibold text-slate-600">Push Notifications: Ready</span>
-            </div>
-          </div>
           <p className="text-xs font-semibold text-slate-500">
             Speak Now English Course · v2.4
           </p>

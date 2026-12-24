@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { getCachedStudents } from '../../services/sheetsAuth.ts';
 import { X, Check, Calendar, Users, ClipboardCheck } from 'lucide-react';
 
 interface AttendanceModalProps {
@@ -15,23 +16,17 @@ interface StudentAttendanceRow {
   status: AttendanceStatusType;
 }
 
-const initialFiveStudents: StudentAttendanceRow[] = [
-  { id: 'st_1', name: 'Kenzo Alfarizi Pratama', nickname: 'Kenzo', status: 'Hadir' },
-  { id: 'st_2', name: 'Nadira Alya Putri', nickname: 'Alya', status: 'Hadir' },
-  { id: 'st_3', name: 'Dimas Prasetyo Nugroho', nickname: 'Dimas', status: 'Hadir' },
-  { id: 'st_4', name: 'Raisa Zahra Salsabila', nickname: 'Raisa', status: 'Hadir' },
-  { id: 'st_5', name: 'Fadhil Ramadhan Hidayat', nickname: 'Fadhil', status: 'Hadir' },
-];
-
 export const AttendanceModal: React.FC<AttendanceModalProps> = ({ onClose, onSuccess }) => {
   const [selectedClass, setSelectedClass] = useState<string>(
-    'Primary English Explorer (Kelas 3 SD)'
+    getCachedStudents()[0]?.class_name || ''
   );
   const [attendanceDate, setAttendanceDate] = useState<string>(() => {
     const today = new Date();
     return today.toISOString().split('T')[0];
   });
-  const [students, setStudents] = useState<StudentAttendanceRow[]>(initialFiveStudents);
+  const [students, setStudents] = useState<StudentAttendanceRow[]>(() =>
+    getCachedStudents().map((s) => ({ id: s.id, name: s.name, nickname: s.nickname, status: 'Hadir' }))
+  );
 
   const handleStatusChange = (studentId: string, status: AttendanceStatusType) => {
     setStudents((prev) =>

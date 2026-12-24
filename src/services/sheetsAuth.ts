@@ -3,7 +3,7 @@
  * Aktif jika VITE_PIN_SOURCE=spreadsheet. Hapus variabel itu untuk kembali ke Supabase.
  */
 import { googleSheetsWebhookUrl, googleSheetsWebhookSecret, getAdminPassword } from '../lib/supabase.ts';
-import { mockStudents } from '../data/mockData.ts';
+import { mockStudents } from '../data/mockData.ts'; // kosong; hanya untuk mode non-spreadsheet
 import { Student, GalleryItem } from '../types/index.ts';
 
 export const useSpreadsheetAuth =
@@ -62,18 +62,16 @@ export function getCachedStudents(): Student[] {
 
 export async function fetchSheetStudents(): Promise<Student[]> {
   const result = await callSheet('list_students', {});
-  const students: Student[] = result.students.map((row: Student) => {
-    // Token yang sama dengan data contoh mempertahankan id-nya agar tab lain tetap terisi
-    const known = mockStudents.find((s) => s.token === row.token);
-    return {
-      ...row,
-      id: known?.id || row.id,
-      class_id: known?.class_id || row.class_level,
-      class_name: known?.class_name || row.class_level,
-      avatar_url: known?.avatar_url || '/icon.svg',
-    } as Student;
-  });
-  if (students.length > 0) localStorage.setItem(CACHE_KEY, JSON.stringify(students));
+  const students: Student[] = result.students.map(
+    (row: Student) =>
+      ({
+        ...row,
+        class_id: row.class_level,
+        class_name: row.class_level,
+        avatar_url: '/logo-mark.png',
+      }) as Student
+  );
+  localStorage.setItem(CACHE_KEY, JSON.stringify(students));
   return students;
 }
 

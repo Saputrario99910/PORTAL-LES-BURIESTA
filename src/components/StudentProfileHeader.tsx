@@ -80,7 +80,7 @@ export const StudentProfileHeader: React.FC<StudentProfileHeaderProps> = ({
 
   const handleChatTeacher = () => {
     const text = encodeURIComponent(
-      `Halo Miss Sarah, saya wali dari ${student.name}. Ingin menanyakan perkembangan belajar ananda.`
+      `Halo Admin Les, saya wali dari ${student.name}. Ingin menanyakan perkembangan belajar ananda.`
     );
     window.open(`https://wa.me/${student.teacher_whatsapp}?text=${text}`, '_blank');
   };
@@ -219,7 +219,7 @@ export const StudentProfileHeader: React.FC<StudentProfileHeaderProps> = ({
               className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-extrabold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-xs transition-colors"
             >
               <MessageCircle className="w-4 h-4" />
-              <span>Hubungi Miss Sarah (WhatsApp)</span>
+              <span>Hubungi Admin Les (WhatsApp)</span>
             </button>
 
             {/* Tombol Pengaturan PIN Baru */}

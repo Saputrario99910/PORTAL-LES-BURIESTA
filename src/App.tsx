@@ -24,7 +24,7 @@ import { TuitionTab } from './components/TuitionTab.tsx';
 import { ChildSwitcher } from './components/ChildSwitcher.tsx';
 
 import { InstallPwaPromptModal } from './components/InstallPwaPromptModal.tsx';
-import { ShieldCheck, RotateCcw, Building2, Edit3, X, Check, LogOut } from 'lucide-react';
+import { ShieldCheck, Building2, Edit3, X, Check, LogOut } from 'lucide-react';
 
 // VITE_APP_MODE: 'parent' = hanya web wali, 'admin' = hanya web admin, kosong = keduanya
 const APP_MODE = import.meta.env.VITE_APP_MODE;
@@ -33,6 +33,12 @@ const AdminArea =
   import.meta.env.VITE_APP_MODE === 'parent'
     ? null
     : React.lazy(() => import('./components/admin/AdminArea.tsx'));
+
+// Dipakai selama daftar siswa belum termuat
+const EMPTY_STUDENT = {
+  id: '', token: '', name: '', nickname: '', class_id: '', class_name: '', class_level: '',
+  avatar_url: '/logo-mark.png', schedule: '', teacher_name: '', teacher_whatsapp: '',
+} as unknown as Student;
 
 export default function App() {
   // Routing internal untuk /admin, /tutor, dan / (Portal Wali Murid)
@@ -114,34 +120,27 @@ export default function App() {
         const found = students.find((s) => s.id === activeId);
         if (found) return found;
       }
-      const savedAvatar = localStorage.getItem('rbe_student_avatar_std_01');
-      // Bersihkan sisa legacy plaintext PIN dari localStorage jika ada
-      localStorage.removeItem('rbe_student_pin_std_01');
-      if (savedAvatar) {
-        return {
-          ...students[0],
-          avatar_url: savedAvatar,
-        };
-      }
     }
-    return students[0];
+    return students[0] || EMPTY_STUDENT;
   });
+
+  const [studentsLoading, setStudentsLoading] = useState<boolean>(useSpreadsheetAuth);
 
   useEffect(() => {
     if (!useSpreadsheetAuth) return;
     fetchSheetStudents()
       .then((list) => {
-        if (list.length === 0) return;
         setStudents(list);
         const token = new URLSearchParams(window.location.search).get('token');
-        setCurrentStudent(
-          (prev) =>
-            list.find((s) => s.token === token) ||
-            list.find((s) => s.token === prev.token) ||
-            list[0]
-        );
+        setCurrentStudent((prev) => {
+          const found = list.find((s) => s.token === token) || list.find((s) => s.token === prev.token);
+          // Siswa yang sudah dihapus dari spreadsheet tidak boleh berpindah ke anak lain tanpa PIN
+          if (!found) setIsAuthenticated(false);
+          return found || list[0] || EMPTY_STUDENT;
+        });
       })
-      .catch((e) => console.warn('Gagal memuat daftar siswa dari spreadsheet:', e));
+      .catch((e) => console.warn('Gagal memuat daftar siswa dari spreadsheet:', e))
+      .finally(() => setStudentsLoading(false));
   }, []);
 
   // Daftar ID Siswa yang Terhubung / Unlocked di HP Ini (Multi-Child Session)
@@ -300,7 +299,7 @@ export default function App() {
   // State Status Pembayaran Iuran
   const [tuitionRecords, setTuitionRecords] = useState<TuitionRecord[]>(() => {
     if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem(`rbe_tuition_${currentStudent.id}`);
+      const saved = localStorage.getItem(`rbe_tuition_v2_${currentStudent.id}`);
       if (saved) {
         try {
           return JSON.parse(saved);
@@ -315,7 +314,7 @@ export default function App() {
   // Sinkronisasi data iuran ketika profil anak berganti
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem(`rbe_tuition_${currentStudent.id}`);
+      const saved = localStorage.getItem(`rbe_tuition_v2_${currentStudent.id}`);
       if (saved) {
         try {
           setTuitionRecords(JSON.parse(saved));
@@ -325,56 +324,22 @@ export default function App() {
         }
       }
     }
-    const filtered = mockTuitionRecords.filter((t) => t.student_id === currentStudent.id);
-    if (filtered.length > 0) {
-      setTuitionRecords(filtered);
-    } else {
-      // Fallback sample tagihan untuk siswa yang baru di-switch
-      setTuitionRecords([
-        {
-          id: `tui_gen_${currentStudent.id}`,
-          student_id: currentStudent.id,
-          title: 'SPP Reguler Bulanan',
-          period: 'November 2024',
-          billing_type: 'bulanan',
-          amount: 250000,
-          total_amount: 250000,
-          due_date: '10 November 2024',
-          status: 'belum',
-        },
-      ]);
-    }
+    setTuitionRecords(mockTuitionRecords.filter((t) => t.student_id === currentStudent.id));
   }, [currentStudent.id]);
 
   // Data filter per siswa aktif
   const studentAttendance = mockAttendanceRecords.filter((a) => a.student_id === currentStudent.id);
   const studentExamResults = mockUnitExamResults.filter((e) => e.student_id === currentStudent.id);
-  const studentGallery = mockGalleryItems.filter(
-    (g) => g.student_id === currentStudent.id || g.category.includes('Cooking')
-  );
+  const studentGallery = mockGalleryItems.filter((g) => g.student_id === currentStudent.id);
 
   const handleUpdateTuition = (updated: TuitionRecord) => {
     setTuitionRecords((prev) => {
       const next = prev.map((item) => (item.id === updated.id ? updated : item));
       if (typeof window !== 'undefined') {
-        localStorage.setItem(`rbe_tuition_${currentStudent.id}`, JSON.stringify(next));
+        localStorage.setItem(`rbe_tuition_v2_${currentStudent.id}`, JSON.stringify(next));
       }
       return next;
     });
-  };
-
-  const handleResetData = () => {
-    if (typeof window !== 'undefined') {
-      localStorage.removeItem(`rbe_tuition_${currentStudent.id}`);
-      localStorage.removeItem(`rbe_student_avatar_${currentStudent.id}`);
-      localStorage.removeItem(`rbe_auth_${currentStudent.id}`);
-      localStorage.removeItem('rbe_institution_config');
-    }
-    setTuitionRecords(mockTuitionRecords.filter((t) => t.student_id === currentStudent.id));
-    setCurrentStudent(students[0]);
-    setInstitution(initialInstitutionConfig);
-    setIsAuthenticated(false);
-    alert('Data cache login dan simulasi berhasil di-reset.');
   };
 
   const unpaidCount = tuitionRecords.filter((t) => t.status === 'belum').length;
@@ -385,6 +350,19 @@ export default function App() {
       <React.Suspense fallback={<p className="p-6 text-center font-bold">Memuat...</p>}>
         <AdminArea path={currentPath} onNavigate={navigateTo} />
       </React.Suspense>
+    );
+  }
+
+  if (students.length === 0) {
+    return (
+      <div className="brand-portal app-bg min-h-screen flex items-center justify-center p-4">
+        <div className="bg-white rounded-3xl shadow-xl p-6 w-full max-w-sm text-center space-y-3">
+          <img src="/logo-full.png" alt="Speak Now English Course" className="w-full h-auto" />
+          <p className="font-extrabold text-slate-900">
+            {studentsLoading ? 'Memuat data...' : 'Data siswa belum tersedia. Silakan hubungi admin les.'}
+          </p>
+        </div>
+      </div>
     );
   }
 
@@ -540,18 +518,6 @@ export default function App() {
             onToggleAppLock={handleToggleAppLock}
           />
         </section>
-
-        {/* Tombol Reset Data untuk Pengujian Simulasi */}
-        <div className="pt-8 pb-4 text-center">
-          <button
-            type="button"
-            onClick={handleResetData}
-            className="inline-flex items-center gap-1.5 text-xs text-slate-600 hover:text-slate-900 font-bold bg-white px-3 py-2 rounded-xl border border-slate-200 shadow-2xs transition-colors"
-          >
-            <RotateCcw className="w-3.5 h-3.5 text-slate-500" />
-            <span>Kunci Kembali & Reset Uji Coba</span>
-          </button>
-        </div>
       </main>
 
       {/* Modal Pengaturan Nama Lembaga & Logo */}

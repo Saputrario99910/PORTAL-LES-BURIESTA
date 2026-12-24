@@ -28,6 +28,7 @@ export const BillingSettingsModal: React.FC<BillingSettingsModalProps> = ({
   onGenerateMonthlyBills,
   onCreateCustomBill,
 }) => {
+  const thisMonth = new Date().toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
   const [activeTab, setActiveTab] = useState<'recurring' | 'custom'>('recurring');
 
   // State untuk form Tagihan Rutin Bulanan
@@ -36,39 +37,22 @@ export const BillingSettingsModal: React.FC<BillingSettingsModalProps> = ({
       id: 'rule_spp_bulanan',
       title: 'SPP Reguler Bulanan',
       billing_type: 'bulanan',
-      default_amount: 250000,
+      default_amount: 0,
       due_day_of_month: 10,
       active: true,
     }
   );
 
-  const [generateMonth, setGenerateMonth] = useState<string>('Desember 2024');
+  const [generateMonth, setGenerateMonth] = useState<string>(thisMonth);
 
   // State untuk form Tagihan Khusus / Invoice Dinamis (Line Items)
-  const [customTitle, setCustomTitle] = useState<string>('SPP Reguler & Uang Buku');
+  const [customTitle, setCustomTitle] = useState<string>('SPP Reguler');
   const [customType, setCustomType] = useState<'bulanan' | 'per_pertemuan' | 'lainnya'>('bulanan');
-  const [customMonth, setCustomMonth] = useState<string>('Desember 2024');
-  const [customDueDate, setCustomDueDate] = useState<string>('10 Desember 2024');
+  const [customMonth, setCustomMonth] = useState<string>(thisMonth);
+  const [customDueDate, setCustomDueDate] = useState<string>(`10 ${thisMonth}`);
   const [targetStudentId, setTargetStudentId] = useState<'all' | string>('all');
 
-  const [lineItems, setLineItems] = useState<InvoiceLineItem[]>([
-    {
-      id: 'item_1',
-      kind: 'spp',
-      description: 'SPP Reguler Periode Desember 2024',
-      quantity: 1,
-      unit_price: 250000,
-      line_total: 250000,
-    },
-    {
-      id: 'item_2',
-      kind: 'buku',
-      description: 'Uang Buku Paket Modul Level 3 & Flashcard',
-      quantity: 1,
-      unit_price: 100000,
-      line_total: 100000,
-    },
-  ]);
+  const [lineItems, setLineItems] = useState<InvoiceLineItem[]>([]);
 
   const totalInvoiceAmount = lineItems.reduce((acc, it) => acc + (it.line_total || 0), 0);
 
@@ -78,8 +62,8 @@ export const BillingSettingsModal: React.FC<BillingSettingsModalProps> = ({
       kind: 'spp',
       description: `SPP Reguler ${customMonth}`,
       quantity: 1,
-      unit_price: currentRule.default_amount || 250000,
-      line_total: currentRule.default_amount || 250000,
+      unit_price: currentRule.default_amount || 0,
+      line_total: currentRule.default_amount || 0,
     };
     setLineItems((prev) => [...prev, newItem]);
   };
@@ -90,8 +74,8 @@ export const BillingSettingsModal: React.FC<BillingSettingsModalProps> = ({
       kind: 'buku',
       description: 'Uang Buku Paket Modul & Flashcard',
       quantity: 1,
-      unit_price: 100000,
-      line_total: 100000,
+      unit_price: 0,
+      line_total: 0,
     };
     setLineItems((prev) => [...prev, newItem]);
   };

@@ -49,6 +49,10 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({ records }) => {
     }
   };
 
+  if (records.length === 0) {
+    return <p className="bg-white rounded-2xl border-2 border-slate-200 p-6 text-center font-bold text-slate-600">Belum ada catatan absensi.</p>;
+  }
+
   return (
     <div className="space-y-4">
       {/* Header Penjelasan Singkat */}
@@ -113,7 +117,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({ records }) => {
                 <MessageSquareQuote className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
                 <div>
                   <span className="text-xs font-extrabold text-amber-900 block">
-                    Catatan Perkembangan dari Miss Sarah:
+                    Catatan Guru:
                   </span>
                   <p className="text-sm sm:text-base text-slate-800 font-medium mt-0.5 leading-relaxed">
                     "{rec.teacher_note}"

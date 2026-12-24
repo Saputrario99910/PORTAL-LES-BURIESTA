@@ -43,6 +43,10 @@ export const GalleryTab: React.FC<GalleryTabProps> = ({ items }) => {
         <p className="text-sm text-amber-900">Ketuk foto untuk melihat lebih besar.</p>
       </div>
 
+      {items.length === 0 && (
+        <p className="bg-white rounded-2xl border-2 border-slate-200 p-6 text-center font-bold text-slate-600">Belum ada foto kegiatan.</p>
+      )}
+
       {/* 2. Grid Album / Foto Kegiatan */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {items.map((item) => {
@@ -67,10 +71,6 @@ export const GalleryTab: React.FC<GalleryTabProps> = ({ items }) => {
                   src={item.image_url}
                   alt={item.title}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).src =
-                      'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=600&q=80';
-                  }}
                 />
 
                 {/* Badge Kategori */}
