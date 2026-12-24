@@ -9,8 +9,8 @@ import {
   courseBankAccounts,
   initialInstitutionConfig,
 } from './data/mockData.ts';
-import { useSpreadsheetAuth, getCachedStudents, fetchSheetStudents, fetchMaterials, fetchGallery, hasAccessKey, clearAccessKeys, SESSION_EXPIRED, LessonMaterial } from './services/sheetsAuth.ts';
-import { Student, TuitionRecord, InstitutionConfig } from './types/index.ts';
+import { useSpreadsheetAuth, getCachedStudents, getMyStudents, saveMyStudents, clearMyStudents, fetchMyProfile, fetchMaterials, fetchGallery, hasAccessKey, clearAccessKeys, SESSION_EXPIRED, LessonMaterial } from './services/sheetsAuth.ts';
+import { Student, TuitionRecord, InstitutionConfig, UnitExamResult } from './types/index.ts';
 import { StudentProfileHeader } from './components/StudentProfileHeader.tsx';
 import { TabNavigation, ActiveTabType } from './components/TabNavigation.tsx';
 import { PinLockScreen } from './components/PinLockScreen.tsx';
@@ -105,7 +105,9 @@ export default function App() {
   };
 
   // Daftar siswa: dari spreadsheet (mode sementara) atau data bawaan
-  const [students, setStudents] = useState<Student[]>(getCachedStudents);
+  const [students, setStudents] = useState<Student[]>(
+    useSpreadsheetAuth ? getMyStudents : getCachedStudents
+  );
 
   // Siswa Aktif (Identifikasi dari parameter ?token= atau sesi aktif)
   const [currentStudent, setCurrentStudent] = useState<Student>(() => {
@@ -124,25 +126,6 @@ export default function App() {
     }
     return students[0] || EMPTY_STUDENT;
   });
-
-  const [studentsLoading, setStudentsLoading] = useState<boolean>(useSpreadsheetAuth);
-
-  useEffect(() => {
-    if (!useSpreadsheetAuth) return;
-    fetchSheetStudents()
-      .then((list) => {
-        setStudents(list);
-        const token = new URLSearchParams(window.location.search).get('token');
-        setCurrentStudent((prev) => {
-          const found = list.find((s) => s.token === token) || list.find((s) => s.token === prev.token);
-          // Siswa yang sudah dihapus dari spreadsheet tidak boleh berpindah ke anak lain tanpa PIN
-          if (!found) setIsAuthenticated(false);
-          return found || list[0] || EMPTY_STUDENT;
-        });
-      })
-      .catch((e) => console.warn('Gagal memuat daftar siswa dari spreadsheet:', e))
-      .finally(() => setStudentsLoading(false));
-  }, []);
 
   // Daftar ID Siswa yang Terhubung / Unlocked di HP Ini (Multi-Child Session)
   const [unlockedStudentIds, setUnlockedStudentIds] = useState<string[]>(() => {
@@ -172,9 +155,9 @@ export default function App() {
     return false;
   });
 
-  const handleLoginSuccess = () => {
+  const handleLoginSuccess = (student?: Student) => {
     markSessionUnlocked(); // baru saja memasukkan PIN
-    handleAddNewChildSuccess(currentStudent);
+    handleAddNewChildSuccess(student || currentStudent);
   };
 
   // Fungsi Beralih Anak secara Instan Tanpa Login Ulang
@@ -198,6 +181,13 @@ export default function App() {
       }
       return next;
     });
+    if (useSpreadsheetAuth) {
+      setStudents((prev) => {
+        const next = [...prev.filter((s) => s.id !== newChild.id), newChild];
+        saveMyStudents(next);
+        return next;
+      });
+    }
     setCurrentStudent(newChild);
     setIsAuthenticated(true);
   };
@@ -214,6 +204,11 @@ export default function App() {
       unlockedStudentIds.forEach((id) => localStorage.removeItem(`rbe_auth_${id}`));
       localStorage.removeItem('rbe_unlocked_children_v2');
       clearAccessKeys();
+      clearMyStudents();
+    }
+    if (useSpreadsheetAuth) {
+      setStudents([]);
+      setCurrentStudent(EMPTY_STUDENT);
     }
     setUnlockedStudentIds([]);
     setIsAuthenticated(false);
@@ -326,6 +321,32 @@ export default function App() {
     };
   }, [isAuthenticated, currentStudent.token]);
 
+  // Profil & nilai terbaru dari spreadsheet (mode spreadsheet)
+  const [sheetResults, setSheetResults] = useState<UnitExamResult[]>([]);
+  useEffect(() => {
+    setSheetResults([]);
+    if (!useSpreadsheetAuth || !isAuthenticated) return;
+    let active = true;
+    fetchMyProfile(currentStudent.token)
+      .then(({ student, results }) => {
+        if (!active) return;
+        setSheetResults(results);
+        setCurrentStudent((prev) => ({ ...prev, ...student, avatar_url: prev.avatar_url }));
+        setStudents((prev) => {
+          const next = prev.map((s) => (s.token === student.token ? { ...s, ...student } : s));
+          saveMyStudents(next);
+          return next;
+        });
+      })
+      .catch((e) => {
+        if (active && e.message === SESSION_EXPIRED) setIsAuthenticated(false);
+        else console.warn('Gagal memuat nilai:', e);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isAuthenticated, currentStudent.token]);
+
   // State Status Pembayaran Iuran
   const [tuitionRecords, setTuitionRecords] = useState<TuitionRecord[]>(() => {
     if (typeof window !== 'undefined') {
@@ -383,13 +404,13 @@ export default function App() {
     );
   }
 
-  if (students.length === 0) {
+  if (!useSpreadsheetAuth && students.length === 0) {
     return (
       <div className="brand-portal app-bg min-h-screen flex items-center justify-center p-4">
         <div className="bg-white rounded-3xl shadow-xl p-6 w-full max-w-sm text-center space-y-3">
           <img src="/logo-full.png" alt="Speak Now English Course" className="w-full h-auto" />
           <p className="font-extrabold text-slate-900">
-            {studentsLoading ? 'Memuat data...' : 'Data siswa belum tersedia. Silakan hubungi admin les.'}
+            Data siswa belum tersedia. Silakan hubungi admin les.
           </p>
         </div>
       </div>
@@ -490,6 +511,26 @@ export default function App() {
           </div>
         </div>
 
+        {currentStudent.details && (
+          <details className="bg-white rounded-2xl border-2 border-slate-200 p-4">
+            <summary className="font-extrabold text-slate-900 cursor-pointer">Data Ananda</summary>
+            <dl className="mt-3 space-y-2">
+              {[
+                ['Kelas', currentStudent.class_name],
+                ['Tempat, tanggal lahir', [currentStudent.details.birth_place, currentStudent.details.birth_date].filter(Boolean).join(', ')],
+                ['Alamat', currentStudent.details.address],
+                ['No. WA wali', currentStudent.details.parent_whatsapp],
+              ].map(([label, value]) => (
+                <div key={label}>
+                  <dt className="text-xs font-bold text-slate-500">{label}</dt>
+                  <dd className="text-sm font-semibold text-slate-900">{value || 'Belum diisi'}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="mt-3 text-xs text-slate-500">Ada yang keliru? Hubungi admin les.</p>
+          </details>
+        )}
+
         {/* 2. Navigasi Bar Tab (Bottom Bar di HP + Top Segmen di Desktop) */}
         <section aria-label="Menu Pilihan Informasi">
           <TabNavigation
@@ -510,7 +551,7 @@ export default function App() {
         >
           {activeTab === 'attendance' && <AttendanceTab records={studentAttendance} />}
           {activeTab === 'exam_results' && (
-            <ExamResultsTab results={studentExamResults} studentName={currentStudent.nickname} />
+            <ExamResultsTab results={useSpreadsheetAuth ? sheetResults : studentExamResults} studentName={currentStudent.nickname} />
           )}
           {activeTab === 'learning_plan' && (
             <LearningPlanTab materials={classMaterials} />

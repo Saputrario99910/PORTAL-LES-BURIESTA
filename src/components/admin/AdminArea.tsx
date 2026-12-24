@@ -11,6 +11,7 @@ import {
   removeAdminBiometric,
 } from '../../lib/adminBiometric.ts';
 import { biometricSupported } from '../../lib/appLock.ts';
+import { fetchSheetStudents } from '../../services/sheetsAuth.ts';
 
 interface AdminAreaProps {
   path: string;
@@ -23,6 +24,15 @@ export default function AdminArea({ path, onNavigate }: AdminAreaProps) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [checking, setChecking] = useState(false);
+
+  // Daftar siswa harus sudah ada sebelum menu admin dibuka
+  const [studentsReady, setStudentsReady] = useState(!useSpreadsheetAuth);
+  React.useEffect(() => {
+    if (!allowed || !useSpreadsheetAuth) return;
+    fetchSheetStudents()
+      .catch((e) => alert('Daftar siswa gagal dimuat: ' + e.message))
+      .finally(() => setStudentsReady(true));
+  }, [allowed]);
 
   const [biometricOn, setBiometricOn] = useState(hasAdminBiometric);
   const [canUseBiometric, setCanUseBiometric] = useState(false);

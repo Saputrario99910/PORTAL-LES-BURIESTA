@@ -14,12 +14,13 @@ import {
   ChevronDown,
 } from 'lucide-react';
 import { verifyStudentPin } from '../services/apiService.ts';
+import { useSpreadsheetAuth } from '../services/sheetsAuth.ts';
 
 interface PinLockScreenProps {
   currentStudent: Student;
   allStudents: Student[];
   onSelectStudent: (student: Student) => void;
-  onSuccess: () => void;
+  onSuccess: (student?: Student) => void;
 }
 
 export const PinLockScreen: React.FC<PinLockScreenProps> = ({
@@ -32,6 +33,10 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
   const [errorMessage, setErrorMessage] = useState<string>('');
   const [isError, setIsError] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(false);
+  // Mode spreadsheet: tanpa daftar nama, wali mengetik kode siswa
+  const [code, setCode] = useState<string>(
+    () => (new URLSearchParams(window.location.search).get('token') || currentStudent.token).toUpperCase()
+  );
 
   // Ambil daftar unik rombel / nama kelas (misal: Kids A, Kids B, Teens 1, Teens 2)
   const classOptions = Array.from(
@@ -105,12 +110,17 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
 
     try {
       // Verifikasi PIN secara aman ke server Supabase RPC (bcrypt)
-      const res = await verifyStudentPin(currentStudent.token, inputPin);
+      if (useSpreadsheetAuth && !code.trim()) {
+        setIsLoading(false);
+        handleFailedPin('Isi Kode Siswa dahulu.');
+        return;
+      }
+      const res = await verifyStudentPin(useSpreadsheetAuth ? code.trim() : currentStudent.token, inputPin);
 
       if (res.success) {
         setIsError(false);
         setIsLoading(false);
-        onSuccess();
+        onSuccess(res.student);
       } else {
         setIsLoading(false);
         handleFailedPin(res.message || 'PIN 6-digit salah. Silakan coba lagi.');
@@ -132,9 +142,9 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
 
   const handleContactTeacher = () => {
     const text = encodeURIComponent(
-      `Halo Admin Les, saya wali dari ${currentStudent.name}. Saya lupa 6-digit PIN untuk masuk ke Portal Belajar. Mohon bantuannya ya.`
+      `Halo Admin Les, saya wali dari ${currentStudent.name || `siswa dengan kode ${code}`}. Saya lupa 6-digit PIN untuk masuk ke Portal Belajar. Mohon bantuannya ya.`
     );
-    window.open(`https://wa.me/${currentStudent.teacher_whatsapp}?text=${text}`, '_blank');
+    window.open(`https://wa.me/${currentStudent.teacher_whatsapp || ''}?text=${text}`, '_blank');
   };
 
   return (
@@ -151,6 +161,30 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
           Portal Wali Murid
         </p>
 
+        {useSpreadsheetAuth ? (
+          <div className="space-y-2 text-left">
+            <label htmlFor="student-code" className="block text-sm font-bold text-[#0f1447]">
+              1. Ketik Kode Siswa
+            </label>
+            <input
+              id="student-code"
+              value={code}
+              onChange={(e) => {
+                setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 20));
+                setErrorMessage('');
+              }}
+              placeholder="Contoh: SN7K2Q"
+              autoComplete="username"
+              autoCapitalize="characters"
+              spellCheck={false}
+              className="w-full bg-slate-50 border-2 border-slate-300 rounded-xl px-3 py-3 text-center text-2xl font-black tracking-widest text-[#0f1447] focus:border-[#0f1447] focus:outline-none"
+            />
+            <p className="text-sm font-medium text-slate-600 text-center">
+              2. Tekan <strong className="text-[#cb3a3c]">6-Digit PIN</strong> Anda. Kode dan PIN diberikan oleh admin les.
+            </p>
+          </div>
+        ) : (
+        <>
         {/* Pemilih Kelas & Siswa (Dropdown Bersih & Elegan) */}
         <div className="space-y-3 text-left">
           <div>
@@ -226,6 +260,8 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
             3. Tekan <strong className="text-[#cb3a3c]">6-Digit PIN</strong> Anda
           </p>
         </div>
+        </>
+        )}
       </header>
 
       <div className="flex flex-col justify-center px-5 pb-6 sm:px-8 lg:py-7">

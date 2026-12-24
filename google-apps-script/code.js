@@ -180,18 +180,15 @@ function handleStudentAction(action, data) {
 
   var rows = sheet.getDataRange().getDisplayValues().slice(1);
 
-  if (action === "list_students") {
+  if (action === "list_students") { // hanya admin; PIN tidak pernah ikut dikirim
+    if (clientSheetId()) return { status: "success", students: syncStudents() };
     var students = rows.filter(function (r) { return r[1] && r[2]; }).map(function (r) {
-      // PIN sengaja tidak pernah dikirim ke aplikasi
-      return {
-        id: r[0] || r[1], token: r[1].trim(), name: r[2], nickname: r[3],
-        class_level: r[4], teacher_whatsapp: r[6], schedule: r[7], teacher_name: r[8]
-      };
+      return clientProfile(r).student;
     });
     return { status: "success", students: students };
   }
 
-  var token = String(data.token || "").trim();
+  var token = String(data.token || "").trim().toUpperCase();
   var cache = CacheService.getScriptCache();
   var failKey = "pinfail_" + token;
   var fails = Number(cache.get(failKey) || 0);
@@ -200,7 +197,7 @@ function handleStudentAction(action, data) {
   }
 
   for (var i = 0; i < rows.length; i++) {
-    if (rows[i][1].trim() !== token || !token) continue;
+    if (rows[i][1].trim().toUpperCase() !== token || !token) continue;
 
     var stored = normalizePin(rows[i][5]);
     var given = String(action === "update_pin" ? data.old_pin : data.pin);
@@ -210,6 +207,9 @@ function handleStudentAction(action, data) {
       return { status: "success", valid: false, message: "6-Digit PIN salah. Silakan periksa kembali." };
     }
     cache.remove(failKey);
+    token = rows[i][1].trim();
+    var profile = clientProfile(rows[i]);
+    if (!profile) return { status: "success", valid: false, message: "Akun sudah tidak aktif. Hubungi admin les." };
 
     if (action === "update_pin") {
       if (!/^\d{6}$/.test(String(data.new_pin))) {
@@ -218,7 +218,7 @@ function handleStudentAction(action, data) {
       sheet.getRange(i + 2, 6).setNumberFormat("@").setValue(String(data.new_pin));
       return { status: "success", valid: true, message: "PIN berhasil diperbarui.", access_key: accessKey(token, String(data.new_pin)) };
     }
-    return { status: "success", valid: true, message: "Verifikasi PIN berhasil.", access_key: accessKey(token, stored) };
+    return { status: "success", valid: true, message: "Verifikasi PIN berhasil.", access_key: accessKey(token, stored), student: profile.student };
   }
   return { status: "success", valid: false, message: "Data siswa tidak ditemukan." };
 }
@@ -303,7 +303,7 @@ function findStudent(token) {
   if (!sheet || !token) return null;
   var rows = sheet.getDataRange().getDisplayValues().slice(1);
   for (var i = 0; i < rows.length; i++) {
-    if (rows[i][1].trim() === token) return { token: token, name: rows[i][2], pin: normalizePin(rows[i][5]) };
+    if (rows[i][1].trim() === token) return { token: token, name: rows[i][2], pin: normalizePin(rows[i][5]), row: rows[i] };
   }
   return null;
 }
@@ -326,6 +326,12 @@ function handleUploadAction(action, data) {
   if (action !== "upload_photo" &&
       (!student.pin || data.access_key !== accessKey(student.token, student.pin))) {
     return { status: "unauthorized", message: "SESI_BERAKHIR" };
+  }
+
+  if (action === "my_profile") {
+    var profile = clientProfile(student.row);
+    if (!profile) return { status: "unauthorized", message: "SESI_BERAKHIR" };
+    return { status: "success", student: profile.student, scores: profile.scores };
   }
 
   var galleryHeader = ["Tanggal", "Token", "Nama Siswa", "Keterangan", "ID File"];
@@ -371,7 +377,7 @@ function handleUploadAction(action, data) {
 }
 
 // Aksi khusus admin/tutor. Password diisi di Script Properties: ADMIN_PASSWORD
-var ADMIN_ACTIONS = ["admin_login", "add_material", "upload_photo", "absensi_baru",
+var ADMIN_ACTIONS = ["admin_login", "list_students", "add_material", "upload_photo", "absensi_baru",
   "catat_penilaian", "pembayaran_lunas", "catat_pembayaran"];
 
 // Mengembalikan pesan penolakan, atau null jika password benar
@@ -424,7 +430,7 @@ function doPost(e) {
     }
 
     // FOTO KEGIATAN & BUKTI PEMBAYARAN (Google Drive)
-    if (action === "upload_photo" || action === "list_gallery" || action === "upload_proof") {
+    if (action === "upload_photo" || action === "list_gallery" || action === "upload_proof" || action === "my_profile") {
       return jsonResponse(handleUploadAction(action, data));
     }
 

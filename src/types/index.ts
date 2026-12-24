@@ -27,6 +27,7 @@ export interface Student {
   pin?: string; // Optional: Plaintext PIN dihilangkan dari DB, hanya ada di mock data
   pin_updated_at?: string;
   avatar_url: string;
+  details?: { birth_place: string; birth_date: string; address: string; parent_whatsapp: string };
 }
 
 export interface SyncErrorLog {

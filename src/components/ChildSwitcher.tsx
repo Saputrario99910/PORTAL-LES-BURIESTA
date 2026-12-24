@@ -12,6 +12,7 @@ import {
   GraduationCap,
 } from 'lucide-react';
 import { verifyStudentPin } from '../services/apiService.ts';
+import { useSpreadsheetAuth } from '../services/sheetsAuth.ts';
 
 interface ChildSwitcherProps {
   currentStudent: Student;
@@ -54,7 +55,7 @@ export const ChildSwitcher: React.FC<ChildSwitcherProps> = ({
 
   const handleOpenAddNew = () => {
     setIsAddingNew(true);
-    setCandidateStudentId(availableToConnect[0]?.id || '');
+    setCandidateStudentId(useSpreadsheetAuth ? '' : availableToConnect[0]?.id || '');
     setPinInput('');
     setPinError('');
   };
@@ -63,8 +64,8 @@ export const ChildSwitcher: React.FC<ChildSwitcherProps> = ({
     e.preventDefault();
     setPinError('');
 
-    if (!candidateStudentId) {
-      setPinError('Pilih anak yang ingin dihubungkan.');
+    if (!candidateStudentId.trim()) {
+      setPinError(useSpreadsheetAuth ? 'Isi Kode Siswa anak.' : 'Pilih anak yang ingin dihubungkan.');
       return;
     }
 
@@ -74,13 +75,17 @@ export const ChildSwitcher: React.FC<ChildSwitcherProps> = ({
     }
 
     const candidate = allStudents.find((s) => s.id === candidateStudentId);
-    if (!candidate) return;
+    if (!candidate && !useSpreadsheetAuth) return;
 
     setIsLoading(true);
     try {
-      const res = await verifyStudentPin(candidate.token, pinInput);
-      if (res.success) {
-        onAddNewChildSuccess(candidate);
+      const res = await verifyStudentPin(
+        useSpreadsheetAuth ? candidateStudentId.trim() : candidate!.token,
+        pinInput
+      );
+      const added = res.student || candidate;
+      if (res.success && added) {
+        onAddNewChildSuccess(added);
         setIsAddingNew(false);
         setPinInput('');
         setIsOpen(false);
@@ -192,8 +197,20 @@ export const ChildSwitcher: React.FC<ChildSwitcherProps> = ({
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Pilih Nama Anak:
+                    {useSpreadsheetAuth ? 'Kode Siswa Anak:' : 'Pilih Nama Anak:'}
                   </label>
+                  {useSpreadsheetAuth ? (
+                  <input
+                    value={candidateStudentId}
+                    onChange={(e) => setCandidateStudentId(e.target.value.toUpperCase())}
+                    placeholder="Contoh: SN7K2Q"
+                    autoCapitalize="characters"
+                    spellCheck={false}
+                    maxLength={20}
+                    className="w-full px-3 py-2 rounded-xl border-2 border-slate-300 text-sm font-bold tracking-widest text-center bg-white"
+                    required
+                  />
+                  ) : (
                   <select
                     value={candidateStudentId}
                     onChange={(e) => setCandidateStudentId(e.target.value)}
@@ -206,6 +223,7 @@ export const ChildSwitcher: React.FC<ChildSwitcherProps> = ({
                       </option>
                     ))}
                   </select>
+                  )}
                 </div>
 
                 <div>
@@ -296,7 +314,7 @@ export const ChildSwitcher: React.FC<ChildSwitcherProps> = ({
                 </div>
 
                 {/* Tombol Tambah Anak Lain jika masih ada yang belum terhubung */}
-                {availableToConnect.length > 0 && (
+                {(useSpreadsheetAuth || availableToConnect.length > 0) && (
                   <button
                     type="button"
                     onClick={handleOpenAddNew}

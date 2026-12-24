@@ -6,3 +6,6 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# ID spreadsheet klien
+google-apps-script/config.local.js

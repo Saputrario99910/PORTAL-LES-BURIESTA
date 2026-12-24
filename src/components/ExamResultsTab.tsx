@@ -18,9 +18,9 @@ interface ExamResultsTabProps {
 }
 
 export const ExamResultsTab: React.FC<ExamResultsTabProps> = ({ results, studentName }) => {
-  const [selectedExam, setSelectedExam] = useState<UnitExamResult>(
-    results[results.length - 1] || results[0]
-  );
+  const [picked, setSelectedExam] = useState<UnitExamResult | null>(null);
+  // Nilai datang belakangan, jadi pilihan bawaan dihitung saat render
+  const selectedExam = results.find((r) => r.id === picked?.id) || results[results.length - 1];
   const [selectedBook, setSelectedBook] = useState<string>('all');
 
   // Filter buku jika ada opsi multi buku
@@ -43,8 +43,8 @@ export const ExamResultsTab: React.FC<ExamResultsTabProps> = ({ results, student
   const chartWidth = svgWidth - paddingX * 2;
   const chartHeight = svgHeight - paddingY * 2;
 
-  // Skala sumbu Y dari 50 s.d 100
-  const minY = 50;
+  // Skala sumbu Y sampai 100; turun dari 50 jika ada nilai lebih rendah
+  const minY = Math.max(0, Math.min(50, Math.floor(Math.min(100, ...scores) / 10) * 10 - 10));
   const maxY = 100;
 
   const points = filteredResults.map((item, index) => {
@@ -144,7 +144,7 @@ export const ExamResultsTab: React.FC<ExamResultsTabProps> = ({ results, student
               </defs>
 
               {/* Garis Horizontal Baseline Panduan Nilai */}
-              {[100, 90, 80, 70, 60].map((level) => {
+              {[100, 80, 60, 40, 20].filter((level) => level > minY).map((level) => {
                 const y = paddingY + chartHeight - ((level - minY) / (maxY - minY)) * chartHeight;
                 return (
                   <g key={level}>
@@ -284,10 +284,12 @@ export const ExamResultsTab: React.FC<ExamResultsTabProps> = ({ results, student
               <h4 className="text-xl font-black text-slate-900 mt-1.5">
                 {selectedExam.unit_title}
               </h4>
+              {selectedExam.date && (
               <p className="text-xs sm:text-sm text-slate-500 font-semibold flex items-center gap-1.5 mt-0.5">
                 <Calendar className="w-4 h-4 text-slate-400" />
                 Tanggal Pelaksanaan: {selectedExam.date}
               </p>
+              )}
             </div>
 
             {/* Nilai Asli Badge Besar */}
@@ -303,6 +305,7 @@ export const ExamResultsTab: React.FC<ExamResultsTabProps> = ({ results, student
             </div>
           </div>
 
+          {(selectedExam.strengths || selectedExam.teacher_feedback) && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="bg-emerald-50 rounded-2xl p-4 border border-emerald-200 space-y-1.5">
               <div className="flex items-center gap-2 text-emerald-900 font-extrabold text-sm">
@@ -324,6 +327,7 @@ export const ExamResultsTab: React.FC<ExamResultsTabProps> = ({ results, student
               </p>
             </div>
           </div>
+          )}
         </div>
       )}
 
@@ -331,7 +335,7 @@ export const ExamResultsTab: React.FC<ExamResultsTabProps> = ({ results, student
       <div className="bg-white rounded-3xl border-2 border-slate-200 p-5 sm:p-6 shadow-xs space-y-3">
         <h4 className="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2">
           <BarChart3 className="w-5 h-5 text-blue-900" />
-          <span>Tabel Nilai Lengkap per Unit (Buku 1 Selesai)</span>
+          <span>Tabel Nilai Lengkap per Unit</span>
         </h4>
 
         <div className="overflow-x-auto">
@@ -339,10 +343,7 @@ export const ExamResultsTab: React.FC<ExamResultsTabProps> = ({ results, student
             <thead>
               <tr className="border-b-2 border-slate-200 text-slate-700 bg-slate-50 font-black">
                 <th className="py-3 px-3">Unit</th>
-                <th className="py-3 px-3">Topik Bahasan</th>
-                <th className="py-3 px-3">Tanggal</th>
                 <th className="py-3 px-3 text-center">Nilai Asli</th>
-                <th className="py-3 px-3 text-center">Status</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 font-medium text-slate-800">
@@ -357,17 +358,9 @@ export const ExamResultsTab: React.FC<ExamResultsTabProps> = ({ results, student
                     }`}
                   >
                     <td className="py-3 px-3 font-extrabold text-blue-950">Unit {exam.unit_number}</td>
-                    <td className="py-3 px-3">{exam.unit_title.replace(/^Unit \d+:\s*/, '')}</td>
-                    <td className="py-3 px-3 text-slate-500 text-xs sm:text-sm">{exam.date}</td>
                     <td className="py-3 px-3 text-center">
                       <span className="inline-block px-3 py-1 rounded-full font-black text-blue-900 bg-amber-300 text-sm">
                         {exam.score}
-                      </span>
-                    </td>
-                    <td className="py-3 px-3 text-center">
-                      <span className="inline-flex items-center gap-1 text-emerald-700 text-xs font-extrabold bg-emerald-100 px-2.5 py-1 rounded-full">
-                        <CheckCircle2 className="w-3 h-3" />
-                        Tuntas
                       </span>
                     </td>
                   </tr>

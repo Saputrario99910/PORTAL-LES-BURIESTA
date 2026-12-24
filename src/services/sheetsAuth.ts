@@ -4,7 +4,7 @@
  */
 import { googleSheetsWebhookUrl, googleSheetsWebhookSecret, getAdminPassword } from '../lib/supabase.ts';
 import { mockStudents } from '../data/mockData.ts'; // kosong; hanya untuk mode non-spreadsheet
-import { Student, GalleryItem } from '../types/index.ts';
+import { Student, GalleryItem, UnitExamResult } from '../types/index.ts';
 
 export const useSpreadsheetAuth =
   import.meta.env.VITE_PIN_SOURCE === 'spreadsheet' && Boolean(googleSheetsWebhookUrl);
@@ -27,7 +27,7 @@ async function callSheet(action: string, data: Record<string, string>) {
     body: JSON.stringify({
       action,
       secret: googleSheetsWebhookSecret,
-      data: ['add_material', 'upload_photo'].includes(action)
+      data: ['add_material', 'upload_photo', 'list_students'].includes(action)
         ? { ...data, admin_password: getAdminPassword() }
         : data,
     }),
@@ -47,15 +47,49 @@ export async function adminLogin(password: string): Promise<void> {
 export async function sheetPinRequest(
   action: 'verify_pin' | 'update_pin',
   data: Record<string, string>
-): Promise<{ success: boolean; message: string }> {
+): Promise<{ success: boolean; message: string; student?: Student }> {
   try {
     const result = await callSheet(action, data);
     if (result.access_key) localStorage.setItem(ACCESS_PREFIX + data.token, result.access_key);
-    return { success: result.valid === true, message: result.message };
+    return { success: result.valid === true, message: result.message, student: result.student && toStudent(result.student) };
   } catch (e) {
     console.warn('Gagal menghubungi spreadsheet:', e);
     return { success: false, message: 'Gagal terhubung ke spreadsheet.' };
   }
+}
+
+const toStudent = (row: Student) =>
+  ({ ...row, class_id: row.class_level, class_name: row.class_level, avatar_url: '/logo-mark.png' }) as Student;
+
+/** Web wali hanya menyimpan anak yang PIN-nya sudah diperiksa di HP ini */
+const MINE_KEY = 'rbe_my_students';
+export function getMyStudents(): Student[] {
+  try {
+    const saved = JSON.parse(localStorage.getItem(MINE_KEY) || '[]');
+    return Array.isArray(saved) ? saved : [];
+  } catch {
+    return [];
+  }
+}
+export const saveMyStudents = (list: Student[]) => localStorage.setItem(MINE_KEY, JSON.stringify(list));
+export const clearMyStudents = () => localStorage.removeItem(MINE_KEY);
+
+export async function fetchMyProfile(token: string): Promise<{ student: Student; results: UnitExamResult[] }> {
+  const data = await callSheet('my_profile', { token, access_key: accessKeyFor(token) });
+  const student = toStudent(data.student);
+  const results = data.scores.map((s: { unit: number; score: number }) => ({
+    id: `${token}-${s.unit}`,
+    student_id: student.id,
+    book_name: student.class_name,
+    unit_number: s.unit,
+    unit_title: `Unit ${s.unit}`,
+    score: s.score,
+    max_score: 100,
+    date: '',
+    strengths: '',
+    teacher_feedback: '',
+  }));
+  return { student, results };
 }
 
 export function getCachedStudents(): Student[] {
@@ -72,15 +106,7 @@ export function getCachedStudents(): Student[] {
 
 export async function fetchSheetStudents(): Promise<Student[]> {
   const result = await callSheet('list_students', {});
-  const students: Student[] = result.students.map(
-    (row: Student) =>
-      ({
-        ...row,
-        class_id: row.class_level,
-        class_name: row.class_level,
-        avatar_url: '/logo-mark.png',
-      }) as Student
-  );
+  const students: Student[] = result.students.map(toStudent);
   localStorage.setItem(CACHE_KEY, JSON.stringify(students));
   return students;
 }

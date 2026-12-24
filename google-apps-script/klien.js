@@ -1,0 +1,144 @@
+/**
+ * Spreadsheet milik klien dipakai sebagai sumber nama, kelas, dan nilai. HANYA DIBACA.
+ * ID-nya ada di config.local.js (tidak masuk Git). Kode siswa dan PIN disimpan di
+ * tab "Data Akun Siswa" milik portal.
+ */
+function clientSheetId() {
+  return typeof CLIENT_SHEET_ID === "string" ? CLIENT_SHEET_ID : "";
+}
+
+function nameKey(name) {
+  return String(name || "").replace(/\s+/g, " ").trim().toLowerCase();
+}
+
+// Susunan tab: baris judul kelas "Nama Kelas (Jadwal)", baris "No | Nama | ...", lalu siswa bernomor
+function readBlocks(ss, tabName) {
+  var sheet = ss.getSheetByName(tabName);
+  if (!sheet) throw new Error("Tab '" + tabName + "' tidak ditemukan di spreadsheet klien.");
+  var found = [], className = "", schedule = "", header = [];
+  sheet.getDataRange().getDisplayValues().forEach(function (r) {
+    var first = String(r[0]).trim();
+    if (/^\d+([.,]0)?$/.test(first)) {
+      if (className && nameKey(r[1])) {
+        found.push({ name: String(r[1]).replace(/\s+/g, " ").trim(), class_name: className, schedule: schedule, header: header, row: r });
+      }
+    } else if (first.toUpperCase() === "NO") {
+      header = r;
+    } else if (first) {
+      var match = /^(.*?)\s*\((.*)\)\s*$/.exec(first);
+      className = match ? match[1].trim() : first;
+      schedule = match ? match[2].trim() : "";
+    }
+  });
+  return found;
+}
+
+// Kolom C-F daftar kelas: tempat lahir, tanggal lahir, alamat, No WA wali
+function biodata(s) {
+  return [2, 3, 4, 5].map(function (i) { return cleanCell(s.row[i]); });
+}
+
+function randomFrom(alphabet, length) {
+  var bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, Utilities.getUuid());
+  var text = "";
+  for (var i = 0; i < length; i++) text += alphabet.charAt((bytes[i] + 256) % alphabet.length);
+  return text;
+}
+
+/**
+ * Menambahkan siswa baru dari spreadsheet klien (kode + PIN acak) dan memperbarui kelas/jadwal.
+ * Tidak pernah menghapus baris atau mengganti PIN. Mengembalikan daftar siswa yang aktif.
+ */
+function syncStudents() {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var client = readBlocks(SpreadsheetApp.openById(clientSheetId()), "DAFTAR KELAS");
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Data Akun Siswa");
+    var rows = sheet.getDataRange().getDisplayValues();
+    var byName = {}, usedCodes = {};
+    for (var i = 1; i < rows.length; i++) {
+      byName[nameKey(rows[i][2])] = i;
+      usedCodes[rows[i][1].trim()] = true;
+    }
+
+    sheet.getRange(1, 10, 1, 4).setValues([["Tempat Lahir", "Tanggal Lahir", "Alamat", "No. WA Wali"]]).setFontWeight("bold");
+
+    var active = [], added = [], seen = {};
+    client.forEach(function (s) {
+      var key = nameKey(s.name);
+      if (seen[key]) return; // nama kembar: hanya satu akun, agar data tidak tertukar diam-diam
+      seen[key] = true;
+
+      var index = byName[key];
+      var code, row;
+      if (index === undefined) {
+        do { code = "SN" + randomFrom("23456789ABCDEFGHJKLMNPQRSTUVWXYZ", 4); } while (usedCodes[code]);
+        usedCodes[code] = true;
+        row = [code, code, s.name, s.name.split(" ")[0], s.class_name, randomFrom("0123456789", 6), "", s.schedule, ""].concat(biodata(s));
+        added.push(row);
+      } else {
+        row = rows[index];
+        if (row[4] !== s.class_name) sheet.getRange(index + 1, 5).setValue(cleanCell(s.class_name));
+        if (row[7] !== s.schedule) sheet.getRange(index + 1, 8).setValue(cleanCell(s.schedule));
+        var bio = biodata(s);
+        if (bio.some(function (v, n) { return v !== String(row[9 + n] || ""); })) {
+          sheet.getRange(index + 1, 10, 1, 4).setNumberFormat("@").setValues([bio]);
+        }
+      }
+      active.push({
+        id: row[0] || row[1], token: row[1].trim(), name: s.name, nickname: row[3],
+        class_level: s.class_name, teacher_whatsapp: row[6], schedule: s.schedule, teacher_name: row[8]
+      });
+    });
+
+    if (added.length) {
+      var range = sheet.getRange(sheet.getLastRow() + 1, 1, added.length, 13);
+      range.setNumberFormat("@");
+      range.setValues(added.map(function (r) {
+        return r.map(function (v) { return cleanCell(v); });
+      }));
+    }
+    return active;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// Profil dan nilai satu siswa. null jika sudah tidak ada di daftar klien.
+function clientProfile(row) {
+  var profile = {
+    id: row[0] || row[1], token: row[1].trim(), name: row[2], nickname: row[3],
+    class_level: row[4], teacher_whatsapp: row[6], schedule: row[7], teacher_name: row[8]
+  };
+  if (!clientSheetId()) return { student: profile, scores: [] };
+
+  var ss = SpreadsheetApp.openById(clientSheetId());
+  var key = nameKey(row[2]);
+  var matches = function (s) { return nameKey(s.name) === key; };
+  var entry = readBlocks(ss, "DAFTAR KELAS").filter(matches)[0];
+  if (!entry) return null;
+  profile.name = entry.name;
+  profile.class_level = entry.class_name;
+  profile.schedule = entry.schedule;
+  // Data diri hanya lewat jalur yang sudah memeriksa PIN, tidak lewat daftar siswa admin
+  var bio = biodata(entry);
+  profile.details = { birth_place: bio[0], birth_date: bio[1], address: bio[2], parent_whatsapp: bio[3] };
+
+  var scores = [];
+  var scored = readBlocks(ss, "SCORE SISWA").filter(matches)[0];
+  if (scored) {
+    for (var c = 2; c < scored.row.length; c++) {
+      var unit = /unit\s*(\d+)/i.exec(scored.header[c] || "");
+      var text = String(scored.row[c]).trim().replace(",", ".");
+      if (unit && text && !isNaN(Number(text))) scores.push({ unit: Number(unit[1]), score: Number(text) });
+    }
+  }
+  return { student: profile, scores: scores };
+}
+
+// JALANKAN SEKALI dari editor: memberi izin membaca spreadsheet klien dan membuat kode + PIN
+function setupKlien() {
+  var count = syncStudents().length;
+  Logger.log(count + " siswa siap. Kode dan PIN ada di tab 'Data Akun Siswa'.");
+}

@@ -53,7 +53,7 @@ export async function getStudentByToken(token: string): Promise<Student> {
 export async function verifyStudentPin(
   token: string,
   pin: string
-): Promise<{ success: boolean; message: string }> {
+): Promise<{ success: boolean; message: string; student?: Student }> {
   if (useSpreadsheetAuth) {
     return sheetPinRequest('verify_pin', { token, pin });
   }
