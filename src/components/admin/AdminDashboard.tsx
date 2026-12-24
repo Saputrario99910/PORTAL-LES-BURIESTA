@@ -263,7 +263,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
   };
 
   const handleCopyParentLink = (item: AdminPaymentVerification) => {
-    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    const origin = typeof window !== 'undefined' ? (import.meta.env.VITE_PARENT_URL || window.location.origin) : '';
     // Token diambil dari data siswa; PIN tidak ikut disalin
     const student = getCachedStudents().find(
       (st) => st.id === item.student_id || st.name === item.student_name

@@ -70,6 +70,11 @@ export async function logSyncError(
  * Sinkronisasi data ke Google Sheets Webhook (Satu Arah: Outbound Mirror)
  * Dilengkapi Shared Secret Authentication, Idempotency Key, & Error Logging
  */
+/** Password admin hanya disimpan selama tab admin terbuka */
+export const ADMIN_PASSWORD_KEY = 'rbe_admin_password';
+export const getAdminPassword = () =>
+  typeof sessionStorage === 'undefined' ? '' : sessionStorage.getItem(ADMIN_PASSWORD_KEY) || '';
+
 export async function syncToGoogleSheets(
   actionType: 'pembayaran_lunas' | 'catat_pembayaran' | 'absensi_baru' | 'catat_penilaian',
   payload: any
@@ -94,7 +99,7 @@ export async function syncToGoogleSheets(
         secret: googleSheetsWebhookSecret,
         idempotency_key: idempotencyKey,
         timestamp: new Date().toISOString(),
-        data: payload,
+        data: { ...payload, admin_password: getAdminPassword() },
       }),
     });
 

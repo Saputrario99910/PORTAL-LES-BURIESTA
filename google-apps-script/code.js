@@ -348,6 +348,25 @@ function handleUploadAction(action, data) {
   return { status: "success" };
 }
 
+// Aksi khusus admin/tutor. Password diisi di Script Properties: ADMIN_PASSWORD
+var ADMIN_ACTIONS = ["admin_login", "add_material", "upload_photo", "absensi_baru",
+  "catat_penilaian", "pembayaran_lunas", "catat_pembayaran"];
+
+// Mengembalikan pesan penolakan, atau null jika password benar
+function checkAdmin(data) {
+  var expected = PropertiesService.getScriptProperties().getProperty("ADMIN_PASSWORD");
+  if (!expected) return "ADMIN_PASSWORD belum diisi di Script Properties.";
+  var cache = CacheService.getScriptCache();
+  var fails = Number(cache.get("adminfail") || 0);
+  if (fails >= 10) return "Terlalu banyak percobaan. Coba lagi 10 menit lagi.";
+  if (String(data.admin_password || "") !== expected) {
+    cache.put("adminfail", String(fails + 1), 600);
+    return "Password admin salah.";
+  }
+  cache.remove("adminfail");
+  return null;
+}
+
 function doPost(e) {
   try {
     var rawData = e.postData.contents;
@@ -364,6 +383,12 @@ function doPost(e) {
         status: "unauthorized",
         message: "Akses ditolak: Invalid or missing webhook secret."
       })).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    if (ADMIN_ACTIONS.indexOf(action) !== -1) {
+      var denied = checkAdmin(data);
+      if (denied) return jsonResponse({ status: "unauthorized", message: denied });
+      if (action === "admin_login") return jsonResponse({ status: "success" });
     }
 
     // AKUN SISWA (mode sementara selama Supabase belum tersedia)

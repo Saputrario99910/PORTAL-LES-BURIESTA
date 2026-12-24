@@ -2,7 +2,7 @@
  * Mode sementara: akun & PIN siswa dibaca dari Google Spreadsheet lewat Apps Script.
  * Aktif jika VITE_PIN_SOURCE=spreadsheet. Hapus variabel itu untuk kembali ke Supabase.
  */
-import { googleSheetsWebhookUrl, googleSheetsWebhookSecret } from '../lib/supabase.ts';
+import { googleSheetsWebhookUrl, googleSheetsWebhookSecret, getAdminPassword } from '../lib/supabase.ts';
 import { mockStudents } from '../data/mockData.ts';
 import { Student, GalleryItem } from '../types/index.ts';
 
@@ -15,13 +15,24 @@ async function callSheet(action: string, data: Record<string, string>) {
   const response = await fetch(googleSheetsWebhookUrl, {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ action, secret: googleSheetsWebhookSecret, data }),
+    body: JSON.stringify({
+      action,
+      secret: googleSheetsWebhookSecret,
+      data: ['add_material', 'upload_photo'].includes(action)
+        ? { ...data, admin_password: getAdminPassword() }
+        : data,
+    }),
   });
   const result = await response.json();
   if (result?.status !== 'success') {
     throw new Error(result?.message || 'Spreadsheet tidak merespons dengan benar.');
   }
   return result;
+}
+
+/** Melempar Error jika password ditolak */
+export async function adminLogin(password: string): Promise<void> {
+  await callSheet('admin_login', { admin_password: password });
 }
 
 export async function sheetPinRequest(

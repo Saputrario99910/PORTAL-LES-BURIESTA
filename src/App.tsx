@@ -22,11 +22,17 @@ import type { GalleryItem } from './types/index.ts';
 import { GalleryTab } from './components/GalleryTab.tsx';
 import { TuitionTab } from './components/TuitionTab.tsx';
 import { ChildSwitcher } from './components/ChildSwitcher.tsx';
-import { AdminDashboard } from './components/admin/AdminDashboard.tsx';
-import { TutorDashboard } from './components/tutor/TutorDashboard.tsx';
 
 import { InstallPwaPromptModal } from './components/InstallPwaPromptModal.tsx';
 import { ShieldCheck, RotateCcw, Building2, Edit3, X, Check, LogOut } from 'lucide-react';
+
+// VITE_APP_MODE: 'parent' = hanya web wali, 'admin' = hanya web admin, kosong = keduanya
+const APP_MODE = import.meta.env.VITE_APP_MODE;
+// Pada build wali, seluruh kode admin tidak ikut dibundel
+const AdminArea =
+  import.meta.env.VITE_APP_MODE === 'parent'
+    ? null
+    : React.lazy(() => import('./components/admin/AdminArea.tsx'));
 
 export default function App() {
   // Routing internal untuk /admin, /tutor, dan / (Portal Wali Murid)
@@ -46,6 +52,11 @@ export default function App() {
   }, []);
 
   const navigateTo = (path: string) => {
+    // Di web admin, "kembali ke portal" membuka alamat web wali
+    if (APP_MODE === 'admin' && path === '/' && import.meta.env.VITE_PARENT_URL) {
+      window.location.href = import.meta.env.VITE_PARENT_URL;
+      return;
+    }
     if (typeof window !== 'undefined') {
       window.history.pushState(null, '', path);
     }
@@ -368,14 +379,13 @@ export default function App() {
 
   const unpaidCount = tuitionRecords.filter((t) => t.status === 'belum').length;
 
-  // Rute Khusus Admin: /admin
-  if (currentPath === '/admin') {
-    return <AdminDashboard onBackToPortal={() => navigateTo('/')} onNavigate={navigateTo} />;
-  }
-
-  // Rute Khusus Tutor: /tutor
-  if (currentPath === '/tutor') {
-    return <TutorDashboard onNavigate={navigateTo} />;
+  // Rute admin & tutor (tidak tersedia di build web wali)
+  if (AdminArea && (APP_MODE === 'admin' || currentPath === '/admin' || currentPath === '/tutor')) {
+    return (
+      <React.Suspense fallback={<p className="p-6 text-center font-bold">Memuat...</p>}>
+        <AdminArea path={currentPath} onNavigate={navigateTo} />
+      </React.Suspense>
+    );
   }
 
   // JIKA BELUM LOGIN: Tampilkan Layar Kunci 6-Digit PIN (Dengan Pilihan Kelas & Nama Siswa)
