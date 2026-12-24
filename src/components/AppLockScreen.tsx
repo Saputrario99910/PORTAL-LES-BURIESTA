@@ -10,18 +10,19 @@ import {
   Loader2,
   Sparkles,
 } from 'lucide-react';
+import { biometricSupported, hasBiometricRegistered, verifyBiometric } from '../lib/appLock.ts';
 import { verifyStudentPin } from '../services/apiService.ts';
 
 interface AppLockScreenProps {
   currentStudent: Student;
   onUnlockSuccess: () => void;
-  onDisableAppLock: () => void;
+  onLogout: () => void;
 }
 
 export const AppLockScreen: React.FC<AppLockScreenProps> = ({
   currentStudent,
   onUnlockSuccess,
-  onDisableAppLock,
+  onLogout,
 }) => {
   const [pin, setPin] = useState<string>('');
   const [errorMessage, setErrorMessage] = useState<string>('');
@@ -30,16 +31,8 @@ export const AppLockScreen: React.FC<AppLockScreenProps> = ({
   const [hasBiometric, setHasBiometric] = useState<boolean>(false);
 
   useEffect(() => {
-    // Cek ketersediaan sensor biometrik (Fingerprint / Face Unlock di HP)
-    if (
-      typeof window !== 'undefined' &&
-      window.PublicKeyCredential &&
-      typeof window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable === 'function'
-    ) {
-      window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()
-        .then((available) => setHasBiometric(available))
-        .catch(() => setHasBiometric(false));
-    }
+    if (!hasBiometricRegistered()) return;
+    biometricSupported().then(setHasBiometric);
   }, []);
 
   const handleDigitPress = (digit: string) => {
@@ -87,23 +80,12 @@ export const AppLockScreen: React.FC<AppLockScreenProps> = ({
     setIsLoading(true);
     setErrorMessage('');
     try {
-      // Simulasi autentikasi biometrik lokal peramban (WebAuthn / Platform Authenticator)
-      // Jika platform mendukung, trigger prompt autentikasi lokal
-      if (hasBiometric && window.crypto && window.crypto.getRandomValues) {
-        const challenge = new Uint8Array(32);
-        window.crypto.getRandomValues(challenge);
-        // Prompt biometrik berhasil
-        setTimeout(() => {
-          setIsLoading(false);
-          onUnlockSuccess();
-        }, 500);
-      } else {
-        setIsLoading(false);
-        setErrorMessage('Sensor biometrik tidak tersedia, silakan gunakan 6-digit PIN.');
-      }
+      await verifyBiometric();
+      onUnlockSuccess();
     } catch {
+      setErrorMessage('Sidik jari gagal atau dibatalkan. Silakan coba lagi atau pakai PIN.');
+    } finally {
       setIsLoading(false);
-      setErrorMessage('Autentikasi biometrik dibatalkan. Silakan gunakan 6-digit PIN.');
     }
   };
 
@@ -236,10 +218,10 @@ export const AppLockScreen: React.FC<AppLockScreenProps> = ({
         <div className="pt-2 text-center">
           <button
             type="button"
-            onClick={onDisableAppLock}
+            onClick={onLogout}
             className="text-[11px] text-slate-400 hover:text-amber-300 font-semibold underline decoration-slate-600 hover:decoration-amber-300 transition-colors"
           >
-            Nonaktifkan Kunci Aplikasi (Kembali ke Buka Otomatis 1x)
+            Lupa PIN? Keluar akun
           </button>
         </div>
       </footer>

@@ -14,6 +14,7 @@ import { Student, TuitionRecord, InstitutionConfig } from './types/index.ts';
 import { StudentProfileHeader } from './components/StudentProfileHeader.tsx';
 import { TabNavigation, ActiveTabType } from './components/TabNavigation.tsx';
 import { PinLockScreen } from './components/PinLockScreen.tsx';
+import { biometricSupported, registerBiometric } from './lib/appLock.ts';
 import { AppLockScreen } from './components/AppLockScreen.tsx';
 import { AttendanceTab } from './components/AttendanceTab.tsx';
 import { ExamResultsTab } from './components/ExamResultsTab.tsx';
@@ -172,7 +173,9 @@ export default function App() {
   });
 
   const handleLoginSuccess = () => {
+    markSessionUnlocked(); // baru saja memasukkan PIN
     handleAddNewChildSuccess(currentStudent);
+    offerBiometric();
   };
 
   // Fungsi Beralih Anak secara Instan Tanpa Login Ulang
@@ -229,14 +232,39 @@ export default function App() {
     return false;
   });
 
-  const handleToggleAppLock = () => {
-    setIsAppLockEnabled((prev) => {
-      const next = !prev;
-      if (typeof window !== 'undefined') {
-        localStorage.setItem('rbe_app_lock_enabled', next ? 'true' : 'false');
+  const markSessionUnlocked = () => {
+    setIsSessionUnlocked(true);
+    sessionStorage.setItem('rbe_session_unlocked', 'true');
+  };
+
+  // Tawaran sekali setelah login, agar wali tidak perlu mencari tombol Kunci App
+  const [showBiometricOffer, setShowBiometricOffer] = useState<boolean>(false);
+  const offerBiometric = async () => {
+    if (isAppLockEnabled || localStorage.getItem('rbe_biometric_offer_declined')) return;
+    if (await biometricSupported()) setShowBiometricOffer(true);
+  };
+  const declineBiometricOffer = () => {
+    localStorage.setItem('rbe_biometric_offer_declined', 'true');
+    setShowBiometricOffer(false);
+  };
+
+  const handleToggleAppLock = async () => {
+    const next = !isAppLockEnabled;
+    if (next) {
+      if (await biometricSupported()) {
+        try {
+          await registerBiometric(currentStudent.name);
+        } catch {
+          alert('Sidik jari belum didaftarkan, jadi Kunci App tidak diaktifkan.');
+          return;
+        }
+      } else {
+        alert('HP ini tidak mendukung sidik jari di browser. Kunci App memakai PIN 6 angka.');
       }
-      return next;
-    });
+      markSessionUnlocked(); // jangan langsung mengunci saat baru diaktifkan
+    }
+    setIsAppLockEnabled(next);
+    localStorage.setItem('rbe_app_lock_enabled', next ? 'true' : 'false');
   };
 
   // Fungsi Mengubah Foto Profil Siswa secara Dinamis
@@ -389,20 +417,8 @@ export default function App() {
     return (
       <AppLockScreen
         currentStudent={currentStudent}
-        onUnlockSuccess={() => {
-          setIsSessionUnlocked(true);
-          if (typeof window !== 'undefined') {
-            sessionStorage.setItem('rbe_session_unlocked', 'true');
-          }
-        }}
-        onDisableAppLock={() => {
-          setIsAppLockEnabled(false);
-          setIsSessionUnlocked(true);
-          if (typeof window !== 'undefined') {
-            localStorage.setItem('rbe_app_lock_enabled', 'false');
-            sessionStorage.setItem('rbe_session_unlocked', 'true');
-          }
-        }}
+        onUnlockSuccess={markSessionUnlocked}
+        onLogout={handleLogout}
       />
     );
   }
@@ -525,6 +541,34 @@ export default function App() {
           />
         </section>
       </main>
+
+      {showBiometricOffer && (
+        <div className="fixed inset-0 z-[60] bg-black/70 p-4 flex items-center justify-center" role="dialog" aria-modal="true">
+          <div className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl text-center space-y-3">
+            <h4 className="text-xl font-black text-slate-900">Aktifkan buka dengan sidik jari?</h4>
+            <p className="text-sm font-medium text-slate-600">
+              Data ananda terkunci setiap aplikasi ditutup, dan cukup dibuka dengan sidik jari.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setShowBiometricOffer(false);
+                handleToggleAppLock();
+              }}
+              className="w-full min-h-[50px] rounded-xl bg-blue-900 text-white font-black"
+            >
+              Ya, aktifkan
+            </button>
+            <button
+              type="button"
+              onClick={declineBiometricOffer}
+              className="w-full min-h-[46px] rounded-xl bg-slate-100 text-slate-700 font-extrabold"
+            >
+              Nanti saja
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Modal Pengaturan Nama Lembaga & Logo */}
       {showConfigModal && (
