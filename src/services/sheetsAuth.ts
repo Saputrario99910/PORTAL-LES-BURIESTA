@@ -20,14 +20,14 @@ export const clearAccessKeys = () =>
     .forEach((k) => localStorage.removeItem(k));
 const accessKeyFor = (token: string) => localStorage.getItem(ACCESS_PREFIX + token) || '';
 
-async function callSheet(action: string, data: Record<string, string>) {
+async function callSheet(action: string, data: Record<string, unknown>) {
   const response = await fetch(googleSheetsWebhookUrl, {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify({
       action,
       secret: googleSheetsWebhookSecret,
-      data: ['add_material', 'upload_photo', 'list_students'].includes(action)
+      data: ['add_material', 'upload_photo', 'list_students', 'get_scores', 'save_scores'].includes(action)
         ? { ...data, admin_password: getAdminPassword() }
         : data,
     }),
@@ -37,6 +37,23 @@ async function callSheet(action: string, data: Record<string, string>) {
     throw new Error(result?.message || 'Spreadsheet tidak merespons dengan benar.');
   }
   return result;
+}
+
+export interface ClassScores {
+  units: number[];
+  students: { name: string; missing: boolean; scores: Record<number, number> }[];
+}
+
+export async function fetchClassScores(className: string): Promise<ClassScores> {
+  return callSheet('get_scores', { class_name: className });
+}
+
+export async function saveClassScores(
+  className: string,
+  unit: number,
+  scores: { name: string; score: string }[]
+): Promise<{ saved: number; skipped: string[] }> {
+  return callSheet('save_scores', { class_name: className, unit, scores });
 }
 
 /** Melempar Error jika password ditolak */

@@ -14,6 +14,7 @@ import { ClassSessionModal } from './ClassSessionModal.tsx';
 import { BillingSettingsModal } from './BillingSettingsModal.tsx';
 import { PartialPaymentModal } from './PartialPaymentModal.tsx';
 import { syncToGoogleSheets } from '../../lib/supabase.ts';
+import { ScoreEntryModal } from './ScoreEntryModal.tsx';
 import { LearningPlanModal } from '../tutor/LearningPlanModal.tsx';
 import { getCachedStudents } from '../../services/sheetsAuth.ts';
 import {
@@ -72,6 +73,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
   // Modal Khusus Sesi Mengajar & Penilaian Per Kelas
   const [selectedTeachingClass, setSelectedTeachingClass] = useState<TeachingClass | null>(null);
   const [showMaterialModal, setShowMaterialModal] = useState<boolean>(false);
+  const [showScoreModal, setShowScoreModal] = useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Billing Rules
@@ -402,6 +404,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
       </header>
 
       {/* Konten Utama */}
+      {showScoreModal && (
+        <ScoreEntryModal
+          classNames={teachingClassesData.map((cls) => cls.name)}
+          onClose={() => setShowScoreModal(false)}
+          onSaved={(message) => {
+            setShowScoreModal(false);
+            showToast(message);
+          }}
+        />
+      )}
+
       {showMaterialModal && (
         <LearningPlanModal
           onClose={() => setShowMaterialModal(false)}
@@ -434,7 +447,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
                 <span>Kelas Pembelajaran Anda (Pilih Kelas untuk Absensi & Nilai)</span>
               </h2>
               <p className="text-xs sm:text-sm text-slate-500 font-medium">
-                Pilih kelas yang akan diajar. Anda bisa langsung mencatat absensi dan mengisi nilai tugas/test (opsional) yang otomatis tersimpan rapi per nomor pertemuan di Google Sheets.
+                Pilih kelas untuk mencatat absensi. Nilai akhir unit diisi lewat tombol Isi Nilai Unit.
               </p>
             </div>
             <button
@@ -452,6 +465,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
             >
               <PlusCircle className="w-4 h-4" />
               <span>Isi Materi (opsional)</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowScoreModal(true)}
+              className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white font-black text-xs sm:text-sm rounded-xl shadow-sm active:scale-95 shrink-0 self-start sm:self-auto"
+            >
+              <PlusCircle className="w-4 h-4" />
+              <span>Isi Nilai Unit</span>
             </button>
           </div>
 
@@ -498,7 +519,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
                     className="w-full py-2.5 px-4 rounded-xl bg-blue-900 hover:bg-blue-950 active:bg-blue-800 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-sm transition-all active:scale-95"
                   >
                     <ClipboardCheck className="w-4 h-4 text-amber-300" />
-                    <span>Buka & Isi Absensi/Nilai</span>
+                    <span>Buka & Isi Absensi</span>
                     <ChevronRight className="w-3.5 h-3.5 opacity-70" />
                   </button>
                 </div>

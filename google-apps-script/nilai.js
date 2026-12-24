@@ -167,3 +167,82 @@ function buatDaftarPin() {
   sheet.setFrozenRows(1);
   Logger.log("File daftar PIN: " + file.getUrl());
 }
+
+/**
+ * Pengisian nilai dari halaman admin. Menulis HANYA ke sel nilai di tab SCORE SISWA
+ * milik klien (akun skrip harus menjadi Editor di file itu).
+ */
+function scoreColumns(header) {
+  var columns = {};
+  header.forEach(function (title, c) {
+    var unit = /unit\s*(\d+)/i.exec(title || "");
+    if (unit) columns[unit[1]] = c + 1;
+  });
+  return columns;
+}
+
+// Baris siswa di SCORE SISWA untuk satu kelas, lengkap dengan nomor barisnya
+function scoreRows(sheet, className) {
+  var found = {}, header = [], current = "";
+  sheet.getDataRange().getDisplayValues().forEach(function (r, i) {
+    var first = String(r[0]).trim();
+    if (/^\d+([.,]0)?$/.test(first)) {
+      if (current === className && nameKey(r[1])) found[nameKey(r[1])] = { row: i + 1, header: header };
+    } else if (first.toUpperCase() === "NO") {
+      header = r;
+    } else if (first) {
+      current = first.replace(/\s*\(.*\)\s*$/, "").trim();
+    }
+  });
+  return found;
+}
+
+function handleScoreAction(action, data) {
+  var ss = SpreadsheetApp.openById(clientSheetId());
+  var className = String(data.class_name || "");
+  var sheet = ss.getSheetByName("SCORE SISWA");
+  var rows = scoreRows(sheet, className);
+  var keys = Object.keys(rows);
+  if (!keys.length) return { status: "error", message: "Kelas ini belum ada di tab SCORE SISWA." };
+  var columns = scoreColumns(rows[keys[0]].header);
+
+  if (action === "get_scores") {
+    var merged = mergeScores(ss).result;
+    var students = readBlocks(ss, "DAFTAR KELAS")
+      .filter(function (s) { return s.class_name === className; })
+      .map(function (s) {
+        var item = merged[nameKey(s.name)];
+        return { name: s.name, scores: item ? item.scores : {}, missing: !rows[nameKey(s.name)] };
+      });
+    return { status: "success", units: Object.keys(columns).map(Number).sort(function (a, b) { return a - b; }), students: students };
+  }
+
+  var column = columns[String(data.unit)];
+  if (!column) return { status: "error", message: "Unit itu tidak ada untuk kelas ini." };
+  var entries = data.scores || [];
+  var invalid = entries.some(function (e) {
+    var n = Number(e.score);
+    return e.score !== "" && (isNaN(n) || n < 0 || n > 100);
+  });
+  if (invalid) return { status: "error", message: "Nilai harus angka 0 sampai 100." };
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var saved = 0, skipped = [];
+    entries.forEach(function (e) {
+      var target = rows[nameKey(e.name)];
+      if (!target) return skipped.push(String(e.name));
+      sheet.getRange(target.row, column).setValue(e.score === "" ? "" : Number(e.score));
+      saved++;
+    });
+    return { status: "success", saved: saved, skipped: skipped };
+  } catch (err) {
+    if (/permission|izin|akses/i.test(String(err))) {
+      return { status: "error", message: "Belum bisa menyimpan: akun Anda harus menjadi Editor di file klien." };
+    }
+    throw err;
+  } finally {
+    lock.releaseLock();
+  }
+}

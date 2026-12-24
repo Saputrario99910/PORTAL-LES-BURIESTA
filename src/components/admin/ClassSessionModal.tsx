@@ -112,31 +112,8 @@ export const ClassSessionModal: React.FC<ClassSessionModalProps> = ({
         records: attendancePayload,
       });
 
-      // 2. Jika ada siswa yang dinilai (tugas / unit test), sinkronkan ke sheet Penilaian
-      const scoreRows = studentRows.filter((s) => s.score.trim() !== '');
-      if (scoreRows.length > 0) {
-        const assessmentPayload = scoreRows.map((s) => ({
-          meeting_number: meetingNumber,
-          date: sessionDate,
-          class_name: teachingClass.name,
-          student_id: s.id,
-          student_name: s.name,
-          assessment_type: s.assessment_type === 'none' ? 'Tugas' : s.assessment_type,
-          assessment_title: sessionTopic,
-          score: Number(s.score),
-          max_score: 100,
-          teacher_feedback: s.teacher_note || '-',
-        }));
-
-        await syncToGoogleSheets('catat_penilaian', {
-          meeting_number: meetingNumber,
-          class_name: teachingClass.name,
-          records: assessmentPayload,
-        });
-      }
-
       onSuccess(
-        `Absensi Pertemuan ${meetingNumber} kelas ${teachingClass.name} & nilai berhasil tersimpan rapi ke Spreadsheet!`
+        `Absensi Pertemuan ${meetingNumber} kelas ${teachingClass.name} berhasil tersimpan ke Spreadsheet!`
       );
     } catch (err) {
       console.error(err);
@@ -244,7 +221,7 @@ export const ClassSessionModal: React.FC<ClassSessionModalProps> = ({
           <div className="flex items-start gap-2 p-3 bg-amber-50 rounded-xl border border-amber-200 text-xs text-amber-900">
             <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
             <p>
-              <strong>Petunjuk Guru:</strong> Nilai & catatan bersifat <em>opsional</em>. Jika tidak ada tugas atau anak berhalangan hadir, kolom nilai cukup dikosongkan. Semua data akan terekap rapi di Google Sheets sesuai nomor pertemuan.
+              <strong>Petunjuk Guru:</strong> Catatan bersifat <em>opsional</em>. Nilai akhir unit diisi lewat tombol <strong>Isi Nilai Unit</strong> di halaman admin.
             </p>
           </div>
 
@@ -252,10 +229,10 @@ export const ClassSessionModal: React.FC<ClassSessionModalProps> = ({
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-sm font-black text-slate-900">
-                Daftar Absensi & Evaluasi Siswa ({studentRows.length} Anak):
+                Daftar Absensi Siswa ({studentRows.length} Anak):
               </span>
               <span className="text-xs text-slate-500 font-bold">
-                Pilih status kehadiran & input nilai bila ada
+                Pilih status kehadiran
               </span>
             </div>
 
@@ -312,40 +289,8 @@ export const ClassSessionModal: React.FC<ClassSessionModalProps> = ({
 
                   {/* Input Nilai & Catatan (Tampil jika Hadir, atau bisa diisi catatan jika Izin/Sakit) */}
                   <div className="mt-3 pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-                    {/* Jenis Penilaian */}
-                    <div className="sm:col-span-3">
-                      <select
-                        value={st.assessment_type}
-                        onChange={(e) =>
-                          handleAssessmentTypeChange(
-                            st.id,
-                            e.target.value as 'tugas' | 'kuis' | 'unit_test' | 'none'
-                          )
-                        }
-                        className="w-full text-xs font-bold p-2 bg-slate-50 rounded-xl border border-slate-300 text-slate-800 focus:outline-none"
-                      >
-                        <option value="none">Jenis: Tanpa Nilai</option>
-                        <option value="tugas">Nilai Tugas</option>
-                        <option value="kuis">Nilai Kuis / Review</option>
-                        <option value="unit_test">Nilai Unit Test</option>
-                      </select>
-                    </div>
-
-                    {/* Input Angka Nilai */}
-                    <div className="sm:col-span-2">
-                      <input
-                        type="number"
-                        min={0}
-                        max={100}
-                        placeholder="Nilai (0-100)"
-                        value={st.score}
-                        onChange={(e) => handleScoreChange(st.id, e.target.value)}
-                        className="w-full text-xs font-black p-2 bg-slate-50 rounded-xl border border-slate-300 text-slate-800 placeholder:text-slate-400 placeholder:font-normal focus:bg-white focus:outline-none"
-                      />
-                    </div>
-
                     {/* Catatan Guru */}
-                    <div className="sm:col-span-7">
+                    <div className="sm:col-span-12">
                       <input
                         type="text"
                         placeholder="Catatan guru (opsional, misal: pelafalan bagus / izin sakit)"
@@ -376,7 +321,7 @@ export const ClassSessionModal: React.FC<ClassSessionModalProps> = ({
               className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-blue-900 hover:bg-blue-950 text-white font-black text-sm shadow-md flex items-center justify-center gap-2 active:scale-95 transition-all disabled:opacity-50"
             >
               <Check className="w-4 h-4 text-amber-300" />
-              <span>{isSubmitting ? 'Menyimpan ke Spreadsheet...' : 'Simpan Absensi & Nilai'}</span>
+              <span>{isSubmitting ? 'Menyimpan ke Spreadsheet...' : 'Simpan Absensi'}</span>
             </button>
           </div>
         </form>

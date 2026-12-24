@@ -386,7 +386,7 @@ function handleUploadAction(action, data) {
 }
 
 // Aksi khusus admin/tutor. Password diisi di Script Properties: ADMIN_PASSWORD
-var ADMIN_ACTIONS = ["admin_login", "list_students", "add_material", "upload_photo", "absensi_baru",
+var ADMIN_ACTIONS = ["admin_login", "list_students", "get_scores", "save_scores", "add_material", "upload_photo", "absensi_baru",
   "catat_penilaian", "pembayaran_lunas", "catat_pembayaran"];
 
 // Mengembalikan pesan penolakan, atau null jika password benar
@@ -431,6 +431,11 @@ function doPost(e) {
     // AKUN SISWA (mode sementara selama Supabase belum tersedia)
     if (action === "list_students" || action === "list_names" || action === "verify_pin" || action === "update_pin") {
       return jsonResponse(handleStudentAction(action, data));
+    }
+
+    // NILAI AKHIR UNIT (ditulis ke file klien)
+    if (action === "get_scores" || action === "save_scores") {
+      return jsonResponse(handleScoreAction(action, data));
     }
 
     // MATERI PELAJARAN (opsional)
