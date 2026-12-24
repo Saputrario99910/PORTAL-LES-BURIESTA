@@ -38,6 +38,29 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
     () => (new URLSearchParams(window.location.search).get('token') || currentStudent.token).toUpperCase()
   );
 
+  const keypadRef = React.useRef<HTMLDivElement>(null);
+  // Tombol Lanjut / Enter setelah mengetik kode: pindah ke keypad PIN
+  const goToPin = () => {
+    if (!/^SN[A-Z0-9]{4}$/.test(code.trim())) {
+      setErrorMessage('Kode Siswa diawali SN, contoh SN7K2Q (bukan angka PIN).');
+      return;
+    }
+    setErrorMessage('');
+    (document.activeElement as HTMLElement | null)?.blur();
+    keypadRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+
+  // Di laptop, PIN juga bisa diketik dengan keyboard
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement).tagName === 'INPUT') return;
+      if (/^\d$/.test(e.key)) handleDigitPress(e.key);
+      else if (e.key === 'Backspace') handleBackspace();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
   // Ambil daftar unik rombel / nama kelas (misal: Kids A, Kids B, Teens 1, Teens 2)
   const classOptions = Array.from(
     new Set(allStudents.map((s) => s.class_name || s.class_level))
@@ -174,11 +197,20 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
                 setErrorMessage('');
               }}
               placeholder="Contoh: SN7K2Q"
+              enterKeyHint="next"
+              onKeyDown={(e) => e.key === 'Enter' && goToPin()}
               autoComplete="username"
               autoCapitalize="characters"
               spellCheck={false}
               className="w-full bg-slate-50 border-2 border-slate-300 rounded-xl px-3 py-3 text-center text-2xl font-black tracking-widest text-[#0f1447] focus:border-[#0f1447] focus:outline-none"
             />
+            <button
+              type="button"
+              onClick={goToPin}
+              className="w-full min-h-[48px] rounded-xl bg-[#0f1447] text-white font-extrabold text-base"
+            >
+              Lanjut
+            </button>
             <p className="text-sm font-medium text-slate-600 text-center">
               2. Tekan <strong className="text-[#cb3a3c]">6-Digit PIN</strong> Anda. Kode dan PIN diberikan oleh admin les.
             </p>
@@ -264,7 +296,7 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
         )}
       </header>
 
-      <div className="flex flex-col justify-center px-5 pb-6 sm:px-8 lg:py-7">
+      <div ref={keypadRef} className="flex flex-col justify-center px-5 pb-6 sm:px-8 lg:py-7">
       {/* Bagian Tengah: Indikator 6 Digit PIN */}
       <main className="py-2 text-center space-y-3 max-w-xs mx-auto w-full">
         {/* 6 Lingkaran PIN */}
