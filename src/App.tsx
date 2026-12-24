@@ -202,6 +202,11 @@ export default function App() {
     setIsAuthenticated(true);
   };
 
+  const handleLockOrLogout = () => {
+    if (isAppLockEnabled && hasBiometricRegistered()) setIsSessionUnlocked(false);
+    else handleLogout();
+  };
+
   const handleLogout = () => {
     if (typeof window !== 'undefined') {
       localStorage.removeItem(`rbe_auth_${currentStudent.id}`);
@@ -209,7 +214,6 @@ export default function App() {
       unlockedStudentIds.forEach((id) => localStorage.removeItem(`rbe_auth_${id}`));
       localStorage.removeItem('rbe_unlocked_children_v2');
       clearAccessKeys();
-      sessionStorage.removeItem('rbe_session_unlocked');
     }
     setUnlockedStudentIds([]);
     setIsAuthenticated(false);
@@ -224,17 +228,20 @@ export default function App() {
     return false;
   });
 
-  const [isSessionUnlocked, setIsSessionUnlocked] = useState<boolean>(() => {
-    if (typeof window !== 'undefined') {
-      return sessionStorage.getItem('rbe_session_unlocked') === 'true';
-    }
-    return false;
-  });
+  const [isSessionUnlocked, setIsSessionUnlocked] = useState<boolean>(false);
 
-  const markSessionUnlocked = () => {
-    setIsSessionUnlocked(true);
-    sessionStorage.setItem('rbe_session_unlocked', 'true');
-  };
+  // Kunci lagi jika aplikasi ditinggalkan lebih dari 1 menit
+  useEffect(() => {
+    let hiddenAt = 0;
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') hiddenAt = Date.now();
+      else if (hiddenAt && Date.now() - hiddenAt > 60_000) setIsSessionUnlocked(false);
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, []);
+
+  const markSessionUnlocked = () => setIsSessionUnlocked(true);
 
   // Tawaran sekali setelah login, agar wali tidak perlu mencari tombol Kunci App
   const [showBiometricOffer, setShowBiometricOffer] = useState<boolean>(false);
@@ -468,7 +475,7 @@ export default function App() {
             />
             <button
               type="button"
-              onClick={handleLogout}
+              onClick={handleLockOrLogout}
               className="p-2 rounded-xl bg-blue-900/80 hover:bg-rose-900 text-white transition-colors"
               title="Kunci / Keluar Akun"
               aria-label="Keluar"
