@@ -1,0 +1,169 @@
+/**
+ * Menggabungkan tab SCORE SISWA (nama lengkap) dan SCORE (nama panggilan, tanpa judul kelas).
+ * Nama panggilan hanya dipakai jika menunjuk tepat satu siswa di kelasnya. Sisanya masuk
+ * tab "Samakan Nama" untuk diisi manual. Jika angkanya berbeda, SCORE SISWA yang dipakai.
+ */
+function wordsOf(name) {
+  return nameKey(name).split(/[^a-z']+/).filter(String);
+}
+
+// Cocok jika semua kata panggilan ada sebagai kata utuh di nama lengkap
+function nickMatches(nick, names) {
+  var exact = names.filter(function (n) { return nameKey(n) === nameKey(nick); });
+  if (exact.length) return exact;
+  var parts = wordsOf(nick);
+  if (!parts.length) return [];
+  var find = function (test) {
+    return names.filter(function (n) {
+      var words = wordsOf(n);
+      return parts.every(function (p) { return words.some(function (w) { return test(w, p); }); });
+    });
+  };
+  var whole = find(function (w, p) { return w === p; });
+  if (whole.length) return whole;
+  // Potongan nama (mis. "Danis" dari "Ramadanish"), minimal 4 huruf
+  return find(function (w, p) { return p.length >= 4 && w.indexOf(p) !== -1; });
+}
+
+function unitScores(header, row) {
+  var scores = {};
+  for (var c = 2; c < row.length; c++) {
+    var unit = /unit\s*(\d+)/i.exec(header[c] || "");
+    var text = String(row[c]).trim().replace(",", ".");
+    if (unit && text && !isNaN(Number(text))) scores[unit[1]] = Number(text);
+  }
+  return scores;
+}
+
+// Blok tab SCORE dipisahkan oleh baris judul kolom "No | Nama | ..."
+function readNickBlocks(ss) {
+  var sheet = ss.getSheetByName("SCORE");
+  var blocks = [], current = null;
+  (sheet ? sheet.getDataRange().getDisplayValues() : []).forEach(function (r) {
+    var first = String(r[0]).trim();
+    if (first.toUpperCase() === "NO") {
+      current = { header: r, rows: [] };
+      blocks.push(current);
+    } else if (current && /^\d+([.,]0)?$/.test(first) && nameKey(r[1])) {
+      current.rows.push(r);
+    }
+  });
+  return blocks;
+}
+
+// Pilihan manual di tab "Samakan Nama": nama panggilan + kelas -> nama lengkap
+function manualNames() {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Samakan Nama");
+  var map = {};
+  if (sheet) {
+    sheet.getDataRange().getDisplayValues().slice(1).forEach(function (r) {
+      if (nameKey(r[2])) map[nameKey(r[0]) + "|" + nameKey(r[1])] = nameKey(r[2]);
+    });
+  }
+  return map;
+}
+
+function mergeScores(ss) {
+  var students = readBlocks(ss, "DAFTAR KELAS");
+  var classes = {};
+  students.forEach(function (s) {
+    (classes[s.class_name] = classes[s.class_name] || []).push(s.name);
+  });
+
+  var result = {}, unsure = [], conflicts = 0;
+  students.forEach(function (s) { result[nameKey(s.name)] = { student: s, scores: {} }; });
+  readBlocks(ss, "SCORE SISWA").forEach(function (s) {
+    var item = result[nameKey(s.name)];
+    if (item) item.scores = unitScores(s.header, s.row);
+  });
+
+  var manual = manualNames();
+  readNickBlocks(ss).forEach(function (block) {
+    // Kelas blok ini = kelas dengan nama cocok terbanyak; minimal separuh dan dua kali kelas lain, agar tidak asal tebak
+    var ranked = Object.keys(classes).map(function (name) {
+      var hits = block.rows.filter(function (r) { return nickMatches(r[1], classes[name]).length; }).length;
+      return { name: name, hits: hits };
+    }).sort(function (a, b) { return b.hits - a.hits; });
+    var best = ranked[0];
+    var sure = best && best.hits >= block.rows.length * 0.5 && (!ranked[1] || best.hits >= ranked[1].hits * 2);
+
+    var targets = block.rows.map(function (r) {
+      if (!sure) return null;
+      var chosen = manual[nameKey(r[1]) + "|" + nameKey(best.name)];
+      var found = chosen
+        ? classes[best.name].filter(function (n) { return nameKey(n) === chosen; })
+        : nickMatches(r[1], classes[best.name]);
+      return found.length === 1 ? nameKey(found[0]) : null;
+    });
+
+    block.rows.forEach(function (r, i) {
+      var scores = unitScores(block.header, r);
+      if (!Object.keys(scores).length) return;
+      var target = targets[i];
+      // Dua nama panggilan menunjuk anak yang sama: keduanya diragukan
+      if (!target || targets.indexOf(target) !== targets.lastIndexOf(target)) {
+        unsure.push([String(r[1]).trim(), sure ? best.name : "(kelas tidak jelas)"]);
+        return;
+      }
+      Object.keys(scores).forEach(function (unit) {
+        var existing = result[target].scores[unit];
+        if (existing === undefined) result[target].scores[unit] = scores[unit];
+        else if (existing !== scores[unit]) conflicts++;
+      });
+    });
+  });
+  return { result: result, unsure: unsure, conflicts: conflicts };
+}
+
+// Tab "Rekap Nilai" (hasil gabungan) dan "Samakan Nama" (yang perlu diisi manual)
+function buildScoreSummary() {
+  var merged = mergeScores(SpreadsheetApp.openById(clientSheetId()));
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+
+  var rows = [["Nama Lengkap", "Kelas"]];
+  for (var u = 1; u <= 12; u++) rows[0].push("Unit " + u);
+  Object.keys(merged.result).forEach(function (key) {
+    var item = merged.result[key];
+    var row = [cleanCell(item.student.name), cleanCell(item.student.class_name)];
+    for (var n = 1; n <= 12; n++) row.push(item.scores[n] === undefined ? "" : item.scores[n]);
+    rows.push(row);
+  });
+  var summary = ss.getSheetByName("Rekap Nilai") || ss.insertSheet("Rekap Nilai");
+  summary.clearContents();
+  summary.getRange(1, 1, rows.length, 14).setValues(rows);
+
+  var names = ss.getSheetByName("Samakan Nama") || ss.insertSheet("Samakan Nama");
+  var listed = {};
+  names.getDataRange().getDisplayValues().forEach(function (r) { listed[nameKey(r[0]) + "|" + nameKey(r[1])] = true; });
+  if (names.getLastRow() === 0 || !listed["nama di score|kelas"]) {
+    names.appendRow(["Nama di SCORE", "Kelas", "Isi Nama Lengkap (sama persis dengan Daftar Kelas)"]);
+  }
+  merged.unsure.forEach(function (u) {
+    if (!listed[nameKey(u[0]) + "|" + nameKey(u[1])]) names.appendRow([cleanCell(u[0]), cleanCell(u[1]), ""]);
+  });
+  Logger.log("Rekap selesai. Nama perlu diisi manual: " + merged.unsure.length + ", angka berbeda: " + merged.conflicts);
+}
+
+// JALANKAN dari editor: membuat file terpisah berisi nama dan PIN untuk klien
+function buatDaftarPin() {
+  var source = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Data Akun Siswa").getDataRange().getDisplayValues().slice(1);
+  var active = {};
+  syncStudents().forEach(function (s) { active[s.token] = s; });
+  source = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Data Akun Siswa").getDataRange().getDisplayValues().slice(1);
+
+  var rows = source.filter(function (r) { return active[r[1].trim()]; }).map(function (r) {
+    return [cleanCell(r[4]), cleanCell(r[2]), normalizePin(r[5]), r[13] ? "Sudah diganti wali" : "PIN awal"];
+  }).sort(function (a, b) { return a[0].localeCompare(b[0]) || a[1].localeCompare(b[1]); });
+  rows.unshift(["Kelas", "Nama Siswa", "PIN", "Keterangan"]);
+
+  var props = PropertiesService.getScriptProperties();
+  var id = props.getProperty("PIN_FILE_ID");
+  var file = id ? SpreadsheetApp.openById(id) : SpreadsheetApp.create("Daftar PIN Wali - Speak Now");
+  props.setProperty("PIN_FILE_ID", file.getId());
+  var sheet = file.getSheets()[0];
+  sheet.clearContents();
+  sheet.getRange(1, 1, rows.length, 4).setNumberFormat("@").setValues(rows);
+  sheet.getRange(1, 1, 1, 4).setFontWeight("bold");
+  sheet.setFrozenRows(1);
+  Logger.log("File daftar PIN: " + file.getUrl());
+}

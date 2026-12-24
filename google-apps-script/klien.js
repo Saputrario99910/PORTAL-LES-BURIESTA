@@ -143,15 +143,11 @@ function clientProfile(row) {
   var bio = biodata(entry);
   profile.details = { birth_place: bio[0], birth_date: bio[1], address: bio[2], parent_whatsapp: bio[3] };
 
-  var scores = [];
-  var scored = readBlocks(ss, "SCORE SISWA").filter(matches)[0];
-  if (scored) {
-    for (var c = 2; c < scored.row.length; c++) {
-      var unit = /unit\s*(\d+)/i.exec(scored.header[c] || "");
-      var text = String(scored.row[c]).trim().replace(",", ".");
-      if (unit && text && !isNaN(Number(text))) scores.push({ unit: Number(unit[1]), score: Number(text) });
-    }
-  }
+  var merged = mergeScores(ss).result[key];
+  var scores = Object.keys(merged ? merged.scores : {})
+    .map(Number)
+    .sort(function (a, b) { return a - b; })
+    .map(function (unit) { return { unit: unit, score: merged.scores[unit] }; });
   return { student: profile, scores: scores };
 }
 
@@ -171,5 +167,6 @@ function linkScoreTabs() {
 function setupKlien() {
   var count = syncStudents().length;
   linkScoreTabs();
+  buildScoreSummary();
   Logger.log(count + " siswa siap. Kode dan PIN ada di tab 'Data Akun Siswa'.");
 }
