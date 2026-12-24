@@ -14,7 +14,7 @@ import {
   ChevronDown,
 } from 'lucide-react';
 import { verifyStudentPin } from '../services/apiService.ts';
-import { useSpreadsheetAuth } from '../services/sheetsAuth.ts';
+import { useSpreadsheetAuth, fetchNames } from '../services/sheetsAuth.ts';
 
 interface PinLockScreenProps {
   currentStudent: Student;
@@ -33,22 +33,25 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
   const [errorMessage, setErrorMessage] = useState<string>('');
   const [isError, setIsError] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(false);
-  // Mode spreadsheet: tanpa daftar nama, wali mengetik kode siswa
-  const [code, setCode] = useState<string>(
-    () => (new URLSearchParams(window.location.search).get('token') || currentStudent.token).toUpperCase()
-  );
-
-  const keypadRef = React.useRef<HTMLDivElement>(null);
-  // Tombol Lanjut / Enter setelah mengetik kode: pindah ke keypad PIN
-  const goToPin = () => {
-    if (!/^SN[A-Z0-9]{4}$/.test(code.trim())) {
-      setErrorMessage('Kode Siswa diawali SN, contoh SN7K2Q (bukan angka PIN).');
-      return;
-    }
-    setErrorMessage('');
-    (document.activeElement as HTMLElement | null)?.blur();
-    keypadRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  };
+  // Mode spreadsheet: daftar nama diambil dari server, pilihan disimpan di layar ini
+  const [names, setNames] = useState<Student[]>([]);
+  const [namesError, setNamesError] = useState<boolean>(false);
+  const [chosenId, setChosenId] = useState<string>('');
+  useEffect(() => {
+    if (!useSpreadsheetAuth) return;
+    fetchNames()
+      .then(setNames)
+      .catch(() => setNamesError(true));
+  }, []);
+  const list = useSpreadsheetAuth ? names : allStudents;
+  const wanted = new URLSearchParams(window.location.search).get('token')?.toUpperCase();
+  const selected: Student = useSpreadsheetAuth
+    ? names.find((s) => s.id === chosenId) ||
+      names.find((s) => s.token === (wanted || currentStudent.token)) ||
+      names[0] ||
+      currentStudent
+    : currentStudent;
+  const select = (student: Student) => (useSpreadsheetAuth ? setChosenId(student.id) : onSelectStudent(student));
 
   // Di laptop, PIN juga bisa diketik dengan keyboard
   useEffect(() => {
@@ -63,19 +66,19 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
 
   // Ambil daftar unik rombel / nama kelas (misal: Kids A, Kids B, Teens 1, Teens 2)
   const classOptions = Array.from(
-    new Set(allStudents.map((s) => s.class_name || s.class_level))
+    new Set(list.map((s) => s.class_name || s.class_level))
   );
   const [selectedClassFilter, setSelectedClassFilter] = useState<string>(
-    currentStudent.class_name || currentStudent.class_level || classOptions[0] || 'all'
+    selected.class_name || selected.class_level || classOptions[0] || 'all'
   );
 
-  const currentClass = currentStudent.class_name || currentStudent.class_level;
+  const currentClass = selected.class_name || selected.class_level;
   useEffect(() => {
     setSelectedClassFilter(currentClass);
   }, [currentClass]);
 
   // Filter siswa berdasarkan kelas yang dipilih
-  const filteredStudents = allStudents.filter((s) =>
+  const filteredStudents = list.filter((s) =>
     selectedClassFilter === 'all'
       ? true
       : (s.class_name === selectedClassFilter || s.class_level === selectedClassFilter)
@@ -83,20 +86,20 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
 
   const handleClassChange = (newClass: string) => {
     setSelectedClassFilter(newClass);
-    const firstStudentInClass = allStudents.find(
+    const firstStudentInClass = list.find(
       (s) => s.class_name === newClass || s.class_level === newClass
     );
     if (firstStudentInClass) {
-      onSelectStudent(firstStudentInClass);
+      select(firstStudentInClass);
       setPin('');
       setErrorMessage('');
     }
   };
 
   const handleStudentChange = (studentId: string) => {
-    const chosen = allStudents.find((s) => s.id === studentId);
+    const chosen = list.find((s) => s.id === studentId);
     if (chosen) {
-      onSelectStudent(chosen);
+      select(chosen);
       setPin('');
       setErrorMessage('');
     }
@@ -133,12 +136,12 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
 
     try {
       // Verifikasi PIN secara aman ke server Supabase RPC (bcrypt)
-      if (useSpreadsheetAuth && !code.trim()) {
+      if (!selected.token) {
         setIsLoading(false);
-        handleFailedPin('Isi Kode Siswa dahulu.');
+        handleFailedPin('Daftar nama belum termuat. Coba sebentar lagi.');
         return;
       }
-      const res = await verifyStudentPin(useSpreadsheetAuth ? code.trim() : currentStudent.token, inputPin);
+      const res = await verifyStudentPin(selected.token, inputPin);
 
       if (res.success) {
         setIsError(false);
@@ -165,9 +168,9 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
 
   const handleContactTeacher = () => {
     const text = encodeURIComponent(
-      `Halo Admin Les, saya wali dari ${currentStudent.name || `siswa dengan kode ${code}`}. Saya lupa 6-digit PIN untuk masuk ke Portal Belajar. Mohon bantuannya ya.`
+      `Halo Admin Les, saya wali dari ${selected.name}. Saya lupa 6-digit PIN untuk masuk ke Portal Belajar. Mohon bantuannya ya.`
     );
-    window.open(`https://wa.me/${currentStudent.teacher_whatsapp || ''}?text=${text}`, '_blank');
+    window.open(`https://wa.me/${selected.teacher_whatsapp || ''}?text=${text}`, '_blank');
   };
 
   return (
@@ -184,41 +187,13 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
           Portal Wali Murid
         </p>
 
-        {useSpreadsheetAuth ? (
-          <div className="space-y-2 text-left">
-            <label htmlFor="student-code" className="block text-sm font-bold text-[#0f1447]">
-              1. Ketik Kode Siswa
-            </label>
-            <input
-              id="student-code"
-              value={code}
-              onChange={(e) => {
-                setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 20));
-                setErrorMessage('');
-              }}
-              placeholder="Contoh: SN7K2Q"
-              enterKeyHint="next"
-              onKeyDown={(e) => e.key === 'Enter' && goToPin()}
-              autoComplete="username"
-              autoCapitalize="characters"
-              spellCheck={false}
-              className="w-full bg-slate-50 border-2 border-slate-300 rounded-xl px-3 py-3 text-center text-2xl font-black tracking-widest text-[#0f1447] focus:border-[#0f1447] focus:outline-none"
-            />
-            <button
-              type="button"
-              onClick={goToPin}
-              className="w-full min-h-[48px] rounded-xl bg-[#0f1447] text-white font-extrabold text-base"
-            >
-              Lanjut
-            </button>
-            <p className="text-sm font-medium text-slate-600 text-center">
-              2. Tekan <strong className="text-[#cb3a3c]">6-Digit PIN</strong> Anda. Kode dan PIN diberikan oleh admin les.
-            </p>
-          </div>
-        ) : (
-        <>
         {/* Pemilih Kelas & Siswa (Dropdown Bersih & Elegan) */}
         <div className="space-y-3 text-left">
+          {useSpreadsheetAuth && names.length === 0 && (
+            <p className="text-sm font-bold text-center text-slate-600">
+              {namesError ? 'Daftar nama gagal dimuat. Muat ulang halaman.' : 'Memuat daftar nama...'}
+            </p>
+          )}
           <div>
             <label className="block text-sm font-bold text-[#0f1447] mb-1 flex items-center gap-1.5">
               <GraduationCap className="w-3.5 h-3.5 text-[#cb3a3c]" />
@@ -231,7 +206,7 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
                 className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-3 text-base font-bold text-[#0f1447] focus:border-[#0f1447] focus:outline-none appearance-none cursor-pointer pr-8"
               >
                 {classOptions.map((cls) => {
-                  const studentCount = allStudents.filter(
+                  const studentCount = list.filter(
                     (s) => s.class_name === cls || s.class_level === cls
                   ).length;
                   return (
@@ -252,13 +227,13 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
             </label>
             <div className="relative">
               <select
-                value={currentStudent.id}
+                value={selected.id}
                 onChange={(e) => handleStudentChange(e.target.value)}
                 className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-3 text-base font-black text-[#0f1447] focus:border-[#0f1447] focus:outline-none appearance-none cursor-pointer pr-8"
               >
                 {filteredStudents.map((st) => (
                   <option key={st.id} value={st.id}>
-                    {st.name} ({st.nickname})
+                    {st.name}
                   </option>
                 ))}
               </select>
@@ -271,12 +246,12 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
         <div className="pt-1">
           <div className="relative inline-block mx-auto">
             <img
-              src={currentStudent.avatar_url}
-              alt={currentStudent.name}
+              src={selected.avatar_url}
+              alt={selected.name}
               className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border-2 border-[#0f1447] mx-auto"
               onError={(e) => {
                 (e.target as HTMLImageElement).src = `https://ui-avatars.com/api/?name=${encodeURIComponent(
-                  currentStudent.name
+                  selected.name
                 )}&background=0F2942&color=fff&size=128`;
               }}
             />
@@ -286,17 +261,15 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
           </div>
 
           <h2 className="text-lg sm:text-xl font-black text-[#0f1447] mt-2 leading-tight">
-            {currentStudent.name}
+            {selected.name}
           </h2>
           <p className="text-xs text-slate-500 font-medium">
             3. Tekan <strong className="text-[#cb3a3c]">6-Digit PIN</strong> Anda
           </p>
         </div>
-        </>
-        )}
-      </header>
+            </header>
 
-      <div ref={keypadRef} className="flex flex-col justify-center px-5 pb-6 sm:px-8 lg:py-7">
+      <div className="flex flex-col justify-center px-5 pb-6 sm:px-8 lg:py-7">
       {/* Bagian Tengah: Indikator 6 Digit PIN */}
       <main className="py-2 text-center space-y-3 max-w-xs mx-auto w-full">
         {/* 6 Lingkaran PIN */}

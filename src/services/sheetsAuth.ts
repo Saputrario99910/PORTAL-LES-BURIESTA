@@ -74,6 +74,12 @@ export function getMyStudents(): Student[] {
 export const saveMyStudents = (list: Student[]) => localStorage.setItem(MINE_KEY, JSON.stringify(list));
 export const clearMyStudents = () => localStorage.removeItem(MINE_KEY);
 
+/** Daftar nama untuk layar login (tanpa data diri) */
+export async function fetchNames(): Promise<Student[]> {
+  const result = await callSheet('list_names', {});
+  return result.students.map(toStudent);
+}
+
 export async function fetchMyProfile(token: string): Promise<{ student: Student; results: UnitExamResult[] }> {
   const data = await callSheet('my_profile', { token, access_key: accessKeyFor(token) });
   const student = toStudent(data.student);

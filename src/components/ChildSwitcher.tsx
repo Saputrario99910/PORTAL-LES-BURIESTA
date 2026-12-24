@@ -12,7 +12,7 @@ import {
   GraduationCap,
 } from 'lucide-react';
 import { verifyStudentPin } from '../services/apiService.ts';
-import { useSpreadsheetAuth } from '../services/sheetsAuth.ts';
+import { useSpreadsheetAuth, fetchNames } from '../services/sheetsAuth.ts';
 
 interface ChildSwitcherProps {
   currentStudent: Student;
@@ -41,8 +41,14 @@ export const ChildSwitcher: React.FC<ChildSwitcherProps> = ({
     (s) => unlockedStudentIds.includes(s.id) || s.id === currentStudent.id
   );
 
+  // Mode spreadsheet: daftar nama diambil saat form tambah anak dibuka
+  const [names, setNames] = useState<Student[]>([]);
+  React.useEffect(() => {
+    if (useSpreadsheetAuth && isAddingNew) fetchNames().then(setNames).catch(() => setPinError('Daftar nama gagal dimuat.'));
+  }, [isAddingNew]);
+
   // Siswa lain yang belum terhubung di sesi ini
-  const availableToConnect = allStudents.filter(
+  const availableToConnect = (useSpreadsheetAuth ? names : allStudents).filter(
     (s) => !unlockedStudentIds.includes(s.id) && s.id !== currentStudent.id
   );
 
@@ -65,7 +71,7 @@ export const ChildSwitcher: React.FC<ChildSwitcherProps> = ({
     setPinError('');
 
     if (!candidateStudentId.trim()) {
-      setPinError(useSpreadsheetAuth ? 'Isi Kode Siswa anak.' : 'Pilih anak yang ingin dihubungkan.');
+      setPinError('Pilih anak yang ingin dihubungkan.');
       return;
     }
 
@@ -80,7 +86,7 @@ export const ChildSwitcher: React.FC<ChildSwitcherProps> = ({
     setIsLoading(true);
     try {
       const res = await verifyStudentPin(
-        useSpreadsheetAuth ? candidateStudentId.trim() : candidate!.token,
+        useSpreadsheetAuth ? candidateStudentId : candidate!.token,
         pinInput
       );
       const added = res.student || candidate;
@@ -197,33 +203,21 @@ export const ChildSwitcher: React.FC<ChildSwitcherProps> = ({
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    {useSpreadsheetAuth ? 'Kode Siswa Anak:' : 'Pilih Nama Anak:'}
+                    Pilih Nama Anak:
                   </label>
-                  {useSpreadsheetAuth ? (
-                  <input
-                    value={candidateStudentId}
-                    onChange={(e) => setCandidateStudentId(e.target.value.toUpperCase())}
-                    placeholder="Contoh: SN7K2Q"
-                    autoCapitalize="characters"
-                    spellCheck={false}
-                    maxLength={20}
-                    className="w-full px-3 py-2 rounded-xl border-2 border-slate-300 text-sm font-bold tracking-widest text-center bg-white"
-                    required
-                  />
-                  ) : (
                   <select
                     value={candidateStudentId}
                     onChange={(e) => setCandidateStudentId(e.target.value)}
                     className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white outline-hidden"
                     required
                   >
+                    {useSpreadsheetAuth && <option value="">-- pilih nama --</option>}
                     {availableToConnect.map((s) => (
                       <option key={s.id} value={s.id}>
                         {s.name} ({s.class_level})
                       </option>
                     ))}
                   </select>
-                  )}
                 </div>
 
                 <div>

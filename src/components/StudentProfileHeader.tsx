@@ -25,6 +25,8 @@ interface StudentProfileHeaderProps {
   student: Student;
   onUpdateAvatar?: (newAvatarUrl: string) => void;
   onUpdatePin?: (newPin: string) => void;
+  /** Berubah dari 0 saat pengingat ganti PIN ditekan */
+  openPinSignal?: number;
   isAppLockEnabled?: boolean;
   onToggleAppLock?: () => void;
 }
@@ -33,6 +35,7 @@ export const StudentProfileHeader: React.FC<StudentProfileHeaderProps> = ({
   student,
   onUpdateAvatar,
   onUpdatePin,
+  openPinSignal = 0,
   isAppLockEnabled = false,
   onToggleAppLock,
 }) => {
@@ -48,6 +51,9 @@ export const StudentProfileHeader: React.FC<StudentProfileHeaderProps> = ({
     return typeof window !== 'undefined' && localStorage.getItem('rbe_push_subscribed') === 'true';
   });
   const [isSubscribingPush, setIsSubscribingPush] = useState<boolean>(false);
+  React.useEffect(() => {
+    if (openPinSignal) setShowPinModal(true);
+  }, [openPinSignal]);
 
   const handleTogglePushNotification = async () => {
     if (!isPushNotificationSupported()) {

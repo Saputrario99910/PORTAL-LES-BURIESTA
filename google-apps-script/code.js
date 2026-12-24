@@ -188,6 +188,10 @@ function handleStudentAction(action, data) {
     return { status: "success", students: students };
   }
 
+  if (action === "list_names") { // publik: nama dan kelas saja
+    return { status: "success", students: listNames() };
+  }
+
   var token = String(data.token || "").trim().toUpperCase();
   var cache = CacheService.getScriptCache();
   var failKey = "pinfail_" + token;
@@ -215,7 +219,12 @@ function handleStudentAction(action, data) {
       if (!/^\d{6}$/.test(String(data.new_pin))) {
         return { status: "success", valid: false, message: "PIN baru harus 6 angka." };
       }
+      if (String(data.new_pin) === stored) {
+        return { status: "success", valid: false, message: "PIN baru harus berbeda dari PIN lama." };
+      }
       sheet.getRange(i + 2, 6).setNumberFormat("@").setValue(String(data.new_pin));
+      sheet.getRange(1, 14).setValue("PIN Diganti Wali");
+      sheet.getRange(i + 2, 14).setValue(Utilities.formatDate(new Date(), "Asia/Jakarta", "dd/MM/yyyy HH:mm"));
       return { status: "success", valid: true, message: "PIN berhasil diperbarui.", access_key: accessKey(token, String(data.new_pin)) };
     }
     return { status: "success", valid: true, message: "Verifikasi PIN berhasil.", access_key: accessKey(token, stored), student: profile.student };
@@ -420,7 +429,7 @@ function doPost(e) {
     }
 
     // AKUN SISWA (mode sementara selama Supabase belum tersedia)
-    if (action === "list_students" || action === "verify_pin" || action === "update_pin") {
+    if (action === "list_students" || action === "list_names" || action === "verify_pin" || action === "update_pin") {
       return jsonResponse(handleStudentAction(action, data));
     }
 

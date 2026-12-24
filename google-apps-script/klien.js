@@ -106,11 +106,28 @@ function syncStudents() {
   }
 }
 
+// Untuk layar login: hanya kode, nama, dan kelas. Tanpa data diri.
+function listNames() {
+  var cache = CacheService.getScriptCache();
+  var cached = cache.get("names");
+  if (cached) return JSON.parse(cached);
+
+  var rows = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Data Akun Siswa").getDataRange().getDisplayValues().slice(1);
+  var codes = {};
+  rows.forEach(function (r) { if (r[1]) codes[nameKey(r[2])] = r[1].trim(); });
+  var names = readBlocks(SpreadsheetApp.openById(clientSheetId()), "DAFTAR KELAS")
+    .filter(function (s) { return codes[nameKey(s.name)]; })
+    .map(function (s) { return { id: codes[nameKey(s.name)], token: codes[nameKey(s.name)], name: s.name, class_level: s.class_name }; });
+  cache.put("names", JSON.stringify(names), 300);
+  return names;
+}
+
 // Profil dan nilai satu siswa. null jika sudah tidak ada di daftar klien.
 function clientProfile(row) {
   var profile = {
     id: row[0] || row[1], token: row[1].trim(), name: row[2], nickname: row[3],
-    class_level: row[4], teacher_whatsapp: row[6], schedule: row[7], teacher_name: row[8]
+    class_level: row[4], teacher_whatsapp: row[6], schedule: row[7], teacher_name: row[8],
+    pin_changed: Boolean(row[13]) // kolom N, diisi saat wali mengganti PIN
   };
   if (!clientSheetId()) return { student: profile, scores: [] };
 

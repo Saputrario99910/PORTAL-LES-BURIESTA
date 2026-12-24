@@ -270,13 +270,19 @@ export default function App() {
   };
 
   // Fungsi Callback setelah PIN Siswa berhasil diubah via RPC
+  const [openPinSignal, setOpenPinSignal] = useState<number>(0);
+
   const handleUpdateStudentPin = (_newPin: string) => {
     setCurrentStudent((prev) => {
       // Hapus data cache plaintext PIN jika sebelumnya pernah tersimpan
       if (typeof window !== 'undefined') {
         localStorage.removeItem(`rbe_student_pin_${prev.id}`);
       }
-      return { ...prev, pin_updated_at: new Date().toISOString() };
+      if (useSpreadsheetAuth) {
+        saveMyStudents(getMyStudents().map((s) => (s.id === prev.id ? { ...s, pin_changed: true } : s)));
+        setStudents((list) => list.map((s) => (s.id === prev.id ? { ...s, pin_changed: true } : s)));
+      }
+      return { ...prev, pin_updated_at: new Date().toISOString(), pin_changed: true };
     });
   };
 
@@ -495,6 +501,17 @@ export default function App() {
 
       {/* Kontainer Utama Mobile-First */}
       <main className="w-full max-w-2xl mx-auto px-3 sm:px-6 pt-5 space-y-6 overflow-x-hidden">
+        {useSpreadsheetAuth && currentStudent.pin_changed === false && (
+          <button
+            type="button"
+            onClick={() => setOpenPinSignal((n) => n + 1)}
+            className="w-full text-left bg-amber-100 border-2 border-amber-500 rounded-2xl p-4"
+          >
+            <span className="block font-extrabold text-amber-950">⚠️ PIN Anda belum diganti</span>
+            <span className="block text-sm font-semibold text-amber-900">Ketuk di sini untuk membuat PIN sendiri.</span>
+          </button>
+        )}
+
         {/* Sorotan utama: logo lembaga */}
         <div className="rise bg-white rounded-[2rem] shadow-xl overflow-hidden text-center">
           <div className="px-6 pt-6 pb-4">
@@ -573,6 +590,7 @@ export default function App() {
             student={currentStudent}
             onUpdateAvatar={handleUpdateStudentAvatar}
             onUpdatePin={handleUpdateStudentPin}
+            openPinSignal={openPinSignal}
             isAppLockEnabled={isAppLockEnabled}
             onToggleAppLock={handleToggleAppLock}
           />
