@@ -14,7 +14,7 @@ import { Student, TuitionRecord, InstitutionConfig } from './types/index.ts';
 import { StudentProfileHeader } from './components/StudentProfileHeader.tsx';
 import { TabNavigation, ActiveTabType } from './components/TabNavigation.tsx';
 import { PinLockScreen } from './components/PinLockScreen.tsx';
-import { biometricSupported, registerBiometric } from './lib/appLock.ts';
+import { biometricSupported, hasBiometricRegistered, registerBiometric } from './lib/appLock.ts';
 import { AppLockScreen } from './components/AppLockScreen.tsx';
 import { AttendanceTab } from './components/AttendanceTab.tsx';
 import { ExamResultsTab } from './components/ExamResultsTab.tsx';
@@ -175,7 +175,6 @@ export default function App() {
   const handleLoginSuccess = () => {
     markSessionUnlocked(); // baru saja memasukkan PIN
     handleAddNewChildSuccess(currentStudent);
-    offerBiometric();
   };
 
   // Fungsi Beralih Anak secara Instan Tanpa Login Ulang
@@ -239,17 +238,21 @@ export default function App() {
 
   // Tawaran sekali setelah login, agar wali tidak perlu mencari tombol Kunci App
   const [showBiometricOffer, setShowBiometricOffer] = useState<boolean>(false);
-  const offerBiometric = async () => {
-    if (isAppLockEnabled || localStorage.getItem('rbe_biometric_offer_declined')) return;
-    if (await biometricSupported()) setShowBiometricOffer(true);
-  };
+  // Muncul selama sidik jari belum terdaftar, juga untuk wali yang sudah login
+  // atau yang Kunci App-nya aktif dari versi lama
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    if (hasBiometricRegistered() || localStorage.getItem('rbe_biometric_offer_declined')) return;
+    biometricSupported().then((ok) => ok && setShowBiometricOffer(true));
+  }, [isAuthenticated]);
   const declineBiometricOffer = () => {
     localStorage.setItem('rbe_biometric_offer_declined', 'true');
     setShowBiometricOffer(false);
   };
 
-  const handleToggleAppLock = async () => {
-    const next = !isAppLockEnabled;
+  const handleToggleAppLock = () => setAppLock(!isAppLockEnabled);
+
+  const setAppLock = async (next: boolean) => {
     if (next) {
       if (await biometricSupported()) {
         try {
@@ -553,7 +556,7 @@ export default function App() {
               type="button"
               onClick={() => {
                 setShowBiometricOffer(false);
-                handleToggleAppLock();
+                setAppLock(true);
               }}
               className="w-full min-h-[50px] rounded-xl bg-blue-900 text-white font-black"
             >
