@@ -243,20 +243,6 @@ export default function App() {
 
   const markSessionUnlocked = () => setIsSessionUnlocked(true);
 
-  // Tawaran sekali setelah login, agar wali tidak perlu mencari tombol Kunci App
-  const [showBiometricOffer, setShowBiometricOffer] = useState<boolean>(false);
-  // Muncul selama sidik jari belum terdaftar, juga untuk wali yang sudah login
-  // atau yang Kunci App-nya aktif dari versi lama
-  useEffect(() => {
-    if (!isAuthenticated) return;
-    if (hasBiometricRegistered() || localStorage.getItem('rbe_biometric_offer_declined')) return;
-    biometricSupported().then((ok) => ok && setShowBiometricOffer(true));
-  }, [isAuthenticated]);
-  const declineBiometricOffer = () => {
-    localStorage.setItem('rbe_biometric_offer_declined', 'true');
-    setShowBiometricOffer(false);
-  };
-
   const handleToggleAppLock = () => setAppLock(!isAppLockEnabled);
 
   const setAppLock = async (next: boolean) => {
@@ -551,34 +537,6 @@ export default function App() {
           />
         </section>
       </main>
-
-      {showBiometricOffer && (
-        <div className="fixed inset-0 z-[60] bg-black/70 p-4 flex items-center justify-center" role="dialog" aria-modal="true">
-          <div className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl text-center space-y-3">
-            <h4 className="text-xl font-black text-slate-900">Aktifkan buka dengan sidik jari?</h4>
-            <p className="text-sm font-medium text-slate-600">
-              Data ananda terkunci setiap aplikasi ditutup, dan cukup dibuka dengan sidik jari.
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                setShowBiometricOffer(false);
-                setAppLock(true);
-              }}
-              className="w-full min-h-[50px] rounded-xl bg-blue-900 text-white font-black"
-            >
-              Ya, aktifkan
-            </button>
-            <button
-              type="button"
-              onClick={declineBiometricOffer}
-              className="w-full min-h-[46px] rounded-xl bg-slate-100 text-slate-700 font-extrabold"
-            >
-              Nanti saja
-            </button>
-          </div>
-        </div>
-      )}
 
       {/* Modal Pengaturan Nama Lembaga & Logo */}
       {showConfigModal && (
