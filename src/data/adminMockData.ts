@@ -45,6 +45,7 @@ export interface RecurringBillingRule {
   title: string;
   billing_type: 'bulanan' | 'per_pertemuan' | 'lainnya';
   default_amount: number;
+  class_amounts?: Record<string, number>; // SPP per kelas
   due_day_of_month: number;
   active: boolean;
 }

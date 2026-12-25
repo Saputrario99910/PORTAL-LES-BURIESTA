@@ -43,6 +43,8 @@ export const BillingSettingsModal: React.FC<BillingSettingsModalProps> = ({
     }
   );
 
+  const classNames = [...new Set(students.map((s) => s.class_level))];
+
   const [generateMonth, setGenerateMonth] = useState<string>(thisMonth);
 
   // State untuk form Tagihan Khusus / Invoice Dinamis (Line Items)
@@ -57,13 +59,16 @@ export const BillingSettingsModal: React.FC<BillingSettingsModalProps> = ({
   const totalInvoiceAmount = lineItems.reduce((acc, it) => acc + (it.line_total || 0), 0);
 
   const addPresetSpp = () => {
+    // Untuk satu siswa, nominal diambil dari SPP kelasnya
+    const target = students.find((s) => s.id === targetStudentId);
+    const price = (target && currentRule.class_amounts?.[target.class_level]) || 0;
     const newItem: InvoiceLineItem = {
       id: `item_${Date.now()}_spp`,
       kind: 'spp',
       description: `SPP Reguler ${customMonth}`,
       quantity: 1,
-      unit_price: currentRule.default_amount || 0,
-      line_total: currentRule.default_amount || 0,
+      unit_price: price,
+      line_total: price,
     };
     setLineItems((prev) => [...prev, newItem]);
   };
@@ -129,7 +134,10 @@ export const BillingSettingsModal: React.FC<BillingSettingsModalProps> = ({
   };
 
   const handleTriggerGenerate = () => {
-    if (window.confirm(`Terbitkan tagihan "${currentRule.title}" sebesar ${formatRupiah(currentRule.default_amount)} untuk SEMUA siswa di periode "${generateMonth}"?`)) {
+    const summary = classNames
+      .map((name) => `${name}: ${currentRule.class_amounts?.[name] ? formatRupiah(currentRule.class_amounts[name]) : 'dilewati'}`)
+      .join('\n');
+    if (window.confirm(`Terbitkan "${currentRule.title}" periode "${generateMonth}"?\n\n${summary}`)) {
       onGenerateMonthlyBills(currentRule, generateMonth);
     }
   };
@@ -215,7 +223,7 @@ export const BillingSettingsModal: React.FC<BillingSettingsModalProps> = ({
                     ⚙️ Pengaturan Standar Tagihan Berulang
                   </span>
                   <span className="text-[11px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
-                    Tersimpan Otomatis
+                    Tersimpan di Spreadsheet
                   </span>
                 </div>
 
@@ -253,26 +261,33 @@ export const BillingSettingsModal: React.FC<BillingSettingsModalProps> = ({
                     </select>
                   </div>
 
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Nominal Standar per Siswa (Rp)
-                    </label>
-                    <input
-                      type="number"
-                      step={5000}
-                      value={currentRule.default_amount}
-                      onChange={(e) =>
-                        setCurrentRule({
-                          ...currentRule,
-                          default_amount: Number(e.target.value) || 0,
-                        })
-                      }
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold font-mono focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 outline-hidden bg-white"
-                      required
-                    />
-                    <span className="text-[11px] text-slate-500 font-medium mt-1 block">
-                      Terbilang: {formatRupiah(currentRule.default_amount)}
-                    </span>
+                  <div className="sm:col-span-2 order-last">
+                    <span className="block text-xs font-bold text-slate-700 mb-1">SPP per Kelas (Rp)</span>
+                    {classNames.length === 0 && (
+                      <p className="text-xs text-slate-500">Belum ada kelas.</p>
+                    )}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {classNames.map((name) => (
+                        <label key={name} className="flex items-center justify-between gap-2 text-xs font-bold text-slate-700">
+                          <span className="min-w-0">{name}</span>
+                          <input
+                            type="number"
+                            min={0}
+                            step={5000}
+                            inputMode="numeric"
+                            value={currentRule.class_amounts?.[name] || ''}
+                            onChange={(e) =>
+                              setCurrentRule({
+                                ...currentRule,
+                                class_amounts: { ...currentRule.class_amounts, [name]: Number(e.target.value) || 0 },
+                              })
+                            }
+                            placeholder="0"
+                            className="w-32 shrink-0 px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold font-mono focus:border-emerald-600 outline-hidden bg-white"
+                          />
+                        </label>
+                      ))}
+                    </div>
                   </div>
 
                   <div>
@@ -318,7 +333,7 @@ export const BillingSettingsModal: React.FC<BillingSettingsModalProps> = ({
                   <span>Terbitkan Tagihan Rutin ke Semua Siswa</span>
                 </div>
                 <p className="text-xs text-emerald-900 font-medium">
-                  Cukup pilih periode bulan, lalu klik terbitkan. Sistem akan otomatis membuat tagihan berstatus "Menunggu Pembayaran" untuk seluruh {students.length} siswa terdaftar.
+                  Cukup pilih periode bulan, lalu klik terbitkan. Sistem akan otomatis membuat tagihan berstatus "Menunggu Pembayaran" sesuai nominal kelasnya. Kelas tanpa nominal dilewati.
                 </p>
 
                 <div className="flex flex-col sm:flex-row items-center gap-3 pt-2">

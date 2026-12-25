@@ -1,8 +1,6 @@
 import React, { useState } from 'react';
 import {
   AdminPaymentVerification,
-  initialAdminPayments,
-  initialRecurringBillingRules,
   RecurringBillingRule,
 } from '../../data/adminMockData.ts';
 import { getTeachingClasses, TeachingClass } from '../../data/teachingClassesData.ts';
@@ -17,6 +15,7 @@ import { syncToGoogleSheets } from '../../lib/supabase.ts';
 import { ScoreEntryModal } from './ScoreEntryModal.tsx';
 import { LearningPlanModal } from '../tutor/LearningPlanModal.tsx';
 import { getCachedStudents } from '../../services/sheetsAuth.ts';
+import { useBillingStore } from './useBillingStore.ts';
 import {
   CheckCircle2,
   Clock,
@@ -48,17 +47,8 @@ interface AdminDashboardProps {
 }
 
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }) => {
-  // Tagihan disimpan di perangkat admin agar tidak hilang saat halaman dimuat ulang
-  const [payments, setPayments] = useState<AdminPaymentVerification[]>(() => {
-    try {
-      return JSON.parse(localStorage.getItem('rbe_admin_payments') || 'null') || initialAdminPayments;
-    } catch {
-      return initialAdminPayments;
-    }
-  });
-  React.useEffect(() => {
-    localStorage.setItem('rbe_admin_payments', JSON.stringify(payments));
-  }, [payments]);
+  // Tagihan dan tarif SPP disimpan di spreadsheet portal (cadangan di perangkat ini)
+  const { payments, setPayments, billingRules, setBillingRules, billingState, reloadBilling, billingUnsaved, retrySave } = useBillingStore();
   const [activeFilter, setActiveFilter] = useState<'menunggu' | 'lunas' | 'cicilan' | 'semua'>('semua');
   const [selectedClassFilter, setSelectedClassFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -75,9 +65,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
   const [showMaterialModal, setShowMaterialModal] = useState<boolean>(false);
   const [showScoreModal, setShowScoreModal] = useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-
-  // Billing Rules
-  const [billingRules, setBillingRules] = useState<RecurringBillingRule[]>(initialRecurringBillingRules);
 
   const teachingClassesData = getTeachingClasses();
   const adminStudentOptions = getCachedStudents().map((s) => ({
@@ -206,36 +193,49 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
 
   // 3. Simpan Pengaturan Tagihan Rutin
   const handleSaveBillingRule = (updatedRule: RecurringBillingRule) => {
-    setBillingRules((prev) =>
-      prev.map((r) => (r.id === updatedRule.id ? updatedRule : r))
-    );
+    setBillingRules([updatedRule]);
     showToast(`Pengaturan tarif "${updatedRule.title}" berhasil diperbarui.`);
   };
 
-  // 4. Generate Tagihan Bulanan ke Semua Siswa
+  // 4. Generate Tagihan Bulanan ke Semua Siswa, nominal mengikuti kelasnya
   const handleGenerateMonthlyBills = (rule: RecurringBillingRule, targetMonth: string) => {
-    const newBills: AdminPaymentVerification[] = adminStudentOptions.map((student) => ({
-      id: `gen_pay_${Date.now()}_${student.id}`,
-      student_id: student.id,
-      student_name: student.name,
-      nickname: student.name.split(' ')[0],
-      student_class: student.class_level,
-      billing_title: rule.title,
-      billing_month: targetMonth,
-      billing_type: rule.billing_type,
-      amount: rule.default_amount,
-      paid_amount: 0,
-      remaining_amount: rule.default_amount,
-      upload_date: `Jatuh tempo: ${rule.due_day_of_month} ${targetMonth}`,
-      proof_image_url: '',
-      sender_bank: 'Menunggu Pembayaran',
-      sender_account_name: '-',
-      status: 'menunggu',
-    }));
+    setBillingRules([rule]);
+    // Siswa yang sudah punya tagihan sama di periode ini tidak ditagih dua kali
+    const billed = new Set(
+      payments
+        .filter((p) => p.billing_title === rule.title && p.billing_month === targetMonth)
+        .map((p) => p.student_id)
+    );
+    const newBills: AdminPaymentVerification[] = adminStudentOptions.flatMap((student) => {
+      const amount = rule.class_amounts?.[student.class_level] || 0;
+      if (!amount || billed.has(student.id)) return [];
+      return [{
+        id: `gen_pay_${Date.now()}_${student.id}`,
+        student_id: student.id,
+        student_name: student.name,
+        nickname: student.name.split(' ')[0],
+        student_class: student.class_level,
+        billing_title: rule.title,
+        billing_month: targetMonth,
+        billing_type: rule.billing_type,
+        amount,
+        paid_amount: 0,
+        remaining_amount: amount,
+        upload_date: `Jatuh tempo: ${rule.due_day_of_month} ${targetMonth}`,
+        proof_image_url: '',
+        sender_bank: 'Menunggu Pembayaran',
+        sender_account_name: '-',
+        status: 'menunggu' as const,
+      }];
+    });
 
     setPayments((prev) => [...newBills, ...prev]);
     setShowBillingModal(false);
-    showToast(`Berhasil menerbitkan ${newBills.length} tagihan ${rule.title} untuk periode ${targetMonth}!`);
+    const skipped = adminStudentOptions.length - newBills.length;
+    showToast(
+      `${newBills.length} tagihan ${rule.title} periode ${targetMonth} diterbitkan.` +
+        (skipped ? ` ${skipped} siswa dilewati (sudah ditagih atau kelasnya belum ada nominal).` : '')
+    );
   };
 
   // 5. Buat Tagihan Khusus / Tambahan Dinamis (Line Items)
@@ -359,8 +359,34 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
   const totalBilled = totalReceivedIncome + totalUnpaidAmount;
   const collectionPercentage = totalBilled > 0 ? Math.round((totalReceivedIncome / totalBilled) * 100) : 0;
 
+  if (billingState !== 'ready') {
+    return (
+      <div className="min-h-screen w-full flex flex-col items-center justify-center gap-4 p-6 text-center brand-portal app-bg text-slate-900">
+        <p className="text-sm font-semibold">
+          {billingState === 'loading' ? 'Memuat data tagihan...' : 'Data tagihan gagal dimuat. Periksa internet Anda.'}
+        </p>
+        {billingState === 'error' && (
+          <div className="flex gap-2">
+            <button type="button" onClick={reloadBilling} className="px-4 py-2 rounded-xl bg-blue-950 text-white text-sm font-semibold">
+              Coba Lagi
+            </button>
+            <button type="button" onClick={onBackToPortal} className="px-4 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold">
+              Kembali
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen w-full max-w-full overflow-x-hidden brand-portal app-bg text-slate-900 pb-20 flex flex-col">
+      {billingUnsaved && (
+        <div role="alert" className="bg-red-600 text-white text-xs font-semibold text-center px-4 py-2">
+          Tagihan belum tersimpan ke spreadsheet. Data aman di perangkat ini.{' '}
+          <button type="button" onClick={retrySave} className="underline font-bold">Simpan ulang</button>
+        </div>
+      )}
       {/* 1. Top Navigation / Header Bar (Stitch.io Design) */}
       <header className="sticky top-0 z-30 bg-white text-blue-950 shadow-md border-b-4 border-amber-500">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
@@ -613,14 +639,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
                 <div className="space-y-1">
                   <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-900 font-extrabold text-xs">
                     <Settings className="w-3.5 h-3.5 text-blue-700" />
-                    <span>Tarif SPP Standar</span>
+                    <span>Tarif SPP per Kelas</span>
                   </div>
                   <div className="text-xs sm:text-sm font-bold text-slate-600 uppercase tracking-wide">
                     {billingRules[0]?.title || 'SPP Reguler'}
                   </div>
                   <div className="text-xl font-black text-blue-800 font-mono">
-                    {billingRules[0] ? formatRupiah(billingRules[0].default_amount) : 'Belum diatur'}
-                    <span className="text-xs font-semibold text-slate-600 font-sans"> / siswa</span>
+                    {(() => {
+                      const amounts = Object.values(billingRules[0]?.class_amounts || {}).filter(Boolean);
+                      if (!amounts.length) return 'Belum diatur';
+                      const min = Math.min(...amounts);
+                      const max = Math.max(...amounts);
+                      return min === max ? formatRupiah(min) : `${formatRupiah(min)} - ${formatRupiah(max)}`;
+                    })()}
                   </div>
                 </div>
 

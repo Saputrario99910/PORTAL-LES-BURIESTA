@@ -387,7 +387,7 @@ function handleUploadAction(action, data) {
 
 // Aksi khusus admin/tutor. Password diisi di Script Properties: ADMIN_PASSWORD
 var ADMIN_ACTIONS = ["admin_login", "list_students", "get_scores", "save_scores", "add_material", "upload_photo", "absensi_baru",
-  "catat_penilaian", "pembayaran_lunas", "catat_pembayaran"];
+  "catat_penilaian", "pembayaran_lunas", "catat_pembayaran", "get_billing", "save_billing"];
 
 // Mengembalikan pesan penolakan, atau null jika password benar
 function checkAdmin(data) {
@@ -436,6 +436,11 @@ function doPost(e) {
     // NILAI AKHIR UNIT (ditulis ke file klien)
     if (action === "get_scores" || action === "save_scores") {
       return jsonResponse(handleScoreAction(action, data));
+    }
+
+    // TAGIHAN & TARIF SPP
+    if (action === "get_billing" || action === "save_billing") {
+      return jsonResponse(handleBillingAction(action, data));
     }
 
     // MATERI PELAJARAN (opsional)

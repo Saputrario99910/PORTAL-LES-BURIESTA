@@ -5,6 +5,7 @@
 import { googleSheetsWebhookUrl, googleSheetsWebhookSecret, getAdminPassword } from '../lib/supabase.ts';
 import { mockStudents } from '../data/mockData.ts'; // kosong; hanya untuk mode non-spreadsheet
 import { Student, GalleryItem, UnitExamResult } from '../types/index.ts';
+import type { AdminPaymentVerification, RecurringBillingRule } from '../data/adminMockData.ts';
 
 export const useSpreadsheetAuth =
   import.meta.env.VITE_PIN_SOURCE === 'spreadsheet' && Boolean(googleSheetsWebhookUrl);
@@ -27,7 +28,7 @@ async function callSheet(action: string, data: Record<string, unknown>) {
     body: JSON.stringify({
       action,
       secret: googleSheetsWebhookSecret,
-      data: ['add_material', 'upload_photo', 'list_students', 'get_scores', 'save_scores'].includes(action)
+      data: ['add_material', 'upload_photo', 'list_students', 'get_scores', 'save_scores', 'get_billing', 'save_billing'].includes(action)
         ? { ...data, admin_password: getAdminPassword() }
         : data,
     }),
@@ -54,6 +55,14 @@ export async function saveClassScores(
   scores: { name: string; score: string }[]
 ): Promise<{ saved: number; skipped: string[] }> {
   return callSheet('save_scores', { class_name: className, unit, scores });
+}
+
+export async function fetchBilling(): Promise<{ bills: AdminPaymentVerification[]; rule: RecurringBillingRule | null }> {
+  return callSheet('get_billing', {});
+}
+
+export async function saveBilling(data: { bills?: AdminPaymentVerification[]; rule?: RecurringBillingRule }): Promise<void> {
+  await callSheet('save_billing', data);
 }
 
 /** Melempar Error jika password ditolak */
