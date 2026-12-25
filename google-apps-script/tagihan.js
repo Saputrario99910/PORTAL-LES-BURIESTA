@@ -65,6 +65,52 @@ function upsertBills(sheet, bills) {
   }
 }
 
+// Tagihan milik satu anak untuk web wali. "menunggu" di admin berarti belum dibayar.
+function parentTuition(student) {
+  var id = student.row[0] || student.row[1];
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var billSheet = ss.getSheetByName("Data Tagihan");
+  if (!billSheet) return [];
+  var proofSheet = ss.getSheetByName("Bukti Pembayaran");
+  var proofs = {};
+  (proofSheet ? proofSheet.getDataRange().getDisplayValues().slice(1) : []).forEach(function (r) {
+    if (r[1].trim() === student.token) proofs[nameKey(r[3]) + "|" + String(r[4]).replace(/\D/g, "")] = true;
+  });
+
+  return readBills(billSheet)
+    .filter(function (b) { return b.student_id === id; })
+    .map(function (b) {
+      var sent = proofs[nameKey(b.billing_month) + "|" + Number(b.amount)];
+      var status = b.status === "lunas" || b.status === "cicilan" ? b.status : sent ? "menunggu" : "belum";
+      return {
+        id: b.id, student_id: id, title: b.billing_title, period: b.billing_month, amount: Number(b.amount) || 0,
+        paid_amount: Number(b.paid_amount) || 0, remaining_amount: Number(b.remaining_amount) || 0,
+        due_date: String(b.upload_date || "").replace(/^Jatuh tempo:\s*/, ""), status: status,
+        line_items: b.line_items || []
+      };
+    })
+    .reverse(); // terbaru di atas
+}
+
+// Tab "Absensi Siswa": B Kelas, C Pertemuan, D Tanggal, E Topik, F Nama, G Status, H Catatan
+function parentAttendance(student) {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Absensi Siswa");
+  if (!sheet) return [];
+  var latest = {}; // pertemuan yang disimpan ulang: pakai catatan terakhir
+  sheet.getDataRange().getDisplayValues().slice(1).forEach(function (r) {
+    if (nameKey(r[5]) !== nameKey(student.name)) return;
+    var key = r[1] + "|" + r[2] + "|" + r[3];
+    delete latest[key];
+    latest[key] = {
+      id: key, student_id: student.token, week_number: Number(r[2]) || 1, date: r[3],
+      topic: r[4] === "-" ? "" : r[4], status: String(r[6]).trim().toLowerCase(), teacher_note: r[7] === "-" ? "" : r[7]
+    };
+  });
+  return Object.keys(latest).map(function (k) { return latest[k]; })
+    .filter(function (a) { return ["hadir", "izin", "sakit", "alpa"].indexOf(a.status) !== -1; })
+    .reverse().slice(0, 30);
+}
+
 function handleBillingAction(action, data) {
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);

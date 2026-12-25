@@ -275,7 +275,7 @@ export const TuitionTab: React.FC<TuitionTabProps> = ({
           Status Iuran / SPP Les
         </h3>
         <p className="text-sm sm:text-base text-emerald-900 mt-1">
-          Pantau riwayat pembayaran iuran ananda secara transparan. Anda dapat membayar via transfer bank, QRIS, atau bayar langsung secara tunai di tempat.
+          Riwayat tagihan les ananda. Bayar lewat transfer atau tunai di tempat les, lalu kirim bukti transfer di sini.
         </p>
       </div>
 
@@ -450,7 +450,7 @@ export const TuitionTab: React.FC<TuitionTabProps> = ({
                   {(rec.status === 'belum' || rec.status === 'cicilan') && (
                     <>
                       {/* Tombol Cepat: Saya sudah transfer, mohon verifikasi */}
-                      <button
+                      {!useSpreadsheetAuth && <button
                         type="button"
                         onClick={() => openDirectPayModal(rec)}
                         className="flex-1 sm:flex-none min-h-[48px] px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-sm transition-all active:scale-95"
@@ -458,7 +458,7 @@ export const TuitionTab: React.FC<TuitionTabProps> = ({
                       >
                         <CheckCircle2 className="w-4 h-4 sm:w-5 sm:h-5 text-amber-300 shrink-0" />
                         <span>{isCicilan ? 'Saya sudah transfer sisa, mohon verifikasi' : 'Saya sudah transfer, mohon verifikasi'}</span>
-                      </button>
+                      </button>}
 
                       <button
                         type="button"

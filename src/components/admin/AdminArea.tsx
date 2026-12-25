@@ -151,7 +151,7 @@ export default function AdminArea({ path, onNavigate }: AdminAreaProps) {
       )}
       {useSpreadsheetAuth && (
         <div className="fixed bottom-4 left-4 z-40 flex flex-wrap gap-2">
-          <button
+          <button data-tour="admin-logout"
             type="button"
             onClick={handleLogout}
             className="px-4 py-2 rounded-full bg-slate-900 text-white text-xs font-extrabold shadow-lg"

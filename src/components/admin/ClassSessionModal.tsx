@@ -106,18 +106,20 @@ export const ClassSessionModal: React.FC<ClassSessionModalProps> = ({
       }));
 
       // Kirim batch absensi ke Webhook Google Sheets
-      await syncToGoogleSheets('absensi_baru', {
+      const sent = await syncToGoogleSheets('absensi_baru', {
         meeting_number: meetingNumber,
         class_name: teachingClass.name,
         records: attendancePayload,
       });
+
+      if (!sent.success) throw new Error(sent.error || 'gagal');
 
       onSuccess(
         `Absensi Pertemuan ${meetingNumber} kelas ${teachingClass.name} berhasil tersimpan ke Spreadsheet!`
       );
     } catch (err) {
       console.error(err);
-      onSuccess(`Absensi kelas ${teachingClass.name} berhasil disimpan.`);
+      alert(`Absensi kelas ${teachingClass.name} BELUM tersimpan. Periksa internet, lalu simpan lagi.`);
     } finally {
       setIsSubmitting(false);
     }

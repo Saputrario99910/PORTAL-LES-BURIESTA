@@ -343,6 +343,10 @@ function handleUploadAction(action, data) {
     return { status: "success", student: profile.student, scores: profile.scores };
   }
 
+  if (action === "my_records") {
+    return { status: "success", tuition: parentTuition(student), attendance: parentAttendance(student) };
+  }
+
   var galleryHeader = ["Tanggal", "Token", "Nama Siswa", "Keterangan", "ID File"];
   var now = new Date();
   var stamp = Utilities.formatDate(now, "Asia/Jakarta", "yyyyMMdd-HHmmss");
@@ -378,7 +382,7 @@ function handleUploadAction(action, data) {
     "Tanggal Transfer", "4 Digit Rekening", "Nama Pengirim", "Link Bukti"
   ]).appendRow([
     Utilities.formatDate(now, "Asia/Jakarta", "dd/MM/yyyy HH:mm"),
-    student.token, student.name, cleanCell(data.period), cleanCell(data.amount),
+    student.token, student.name, "'" + cleanCell(data.period).replace(/^'/, ""), cleanCell(data.amount),
     cleanCell(data.transfer_date), cleanCell(data.sender_last4), cleanCell(data.sender_name),
     proof.getUrl()
   ]);
@@ -449,7 +453,7 @@ function doPost(e) {
     }
 
     // FOTO KEGIATAN & BUKTI PEMBAYARAN (Google Drive)
-    if (action === "upload_photo" || action === "list_gallery" || action === "upload_proof" || action === "my_profile") {
+    if (action === "upload_photo" || action === "list_gallery" || action === "upload_proof" || action === "my_profile" || action === "my_records") {
       return jsonResponse(handleUploadAction(action, data));
     }
 

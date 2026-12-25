@@ -1,3 +1,5 @@
+import { GuideTour } from './components/GuideTour.tsx';
+import { parentTourSteps } from './data/tourSteps.ts';
 import React, { useState, useEffect } from 'react';
 import {
   mockStudents,
@@ -9,8 +11,8 @@ import {
   courseBankAccounts,
   initialInstitutionConfig,
 } from './data/mockData.ts';
-import { useSpreadsheetAuth, getCachedStudents, getMyStudents, saveMyStudents, clearMyStudents, fetchMyProfile, fetchMaterials, fetchGallery, hasAccessKey, clearAccessKeys, SESSION_EXPIRED, LessonMaterial } from './services/sheetsAuth.ts';
-import { Student, TuitionRecord, InstitutionConfig, UnitExamResult } from './types/index.ts';
+import { useSpreadsheetAuth, getCachedStudents, getMyStudents, saveMyStudents, clearMyStudents, fetchMyProfile, fetchMyRecords, fetchMaterials, fetchGallery, hasAccessKey, clearAccessKeys, SESSION_EXPIRED, LessonMaterial } from './services/sheetsAuth.ts';
+import { Student, TuitionRecord, InstitutionConfig, UnitExamResult, AttendanceRecord } from './types/index.ts';
 import { StudentProfileHeader } from './components/StudentProfileHeader.tsx';
 import { TabNavigation, ActiveTabType } from './components/TabNavigation.tsx';
 import { PinLockScreen } from './components/PinLockScreen.tsx';
@@ -353,6 +355,26 @@ export default function App() {
     };
   }, [isAuthenticated, currentStudent.token]);
 
+  // Tagihan & absensi anak dari spreadsheet (mode spreadsheet). null = sedang dimuat
+  const [records, setRecords] = useState<{ tuition: TuitionRecord[]; attendance: AttendanceRecord[] } | null>(null);
+  const [recordsFailed, setRecordsFailed] = useState(false);
+  const [recordsRetry, setRecordsRetry] = useState(0);
+  useEffect(() => {
+    setRecords(null);
+    setRecordsFailed(false);
+    if (!useSpreadsheetAuth || !isAuthenticated) return;
+    let active = true;
+    fetchMyRecords(currentStudent.token)
+      .then((data) => active && setRecords(data))
+      .catch((e) => {
+        if (active && e.message === SESSION_EXPIRED) setIsAuthenticated(false);
+        else if (active) setRecordsFailed(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isAuthenticated, currentStudent.token, recordsRetry]);
+
   // State Status Pembayaran Iuran
   const [tuitionRecords, setTuitionRecords] = useState<TuitionRecord[]>(() => {
     if (typeof window !== 'undefined') {
@@ -390,6 +412,11 @@ export default function App() {
   const studentGallery = mockGalleryItems.filter((g) => g.student_id === currentStudent.id);
 
   const handleUpdateTuition = (updated: TuitionRecord) => {
+    if (useSpreadsheetAuth) {
+      // Status resmi ada di server; ini hanya tampilan sementara setelah kirim bukti
+      setRecords((prev) => prev && { ...prev, tuition: prev.tuition.map((item) => (item.id === updated.id ? updated : item)) });
+      return;
+    }
     setTuitionRecords((prev) => {
       const next = prev.map((item) => (item.id === updated.id ? updated : item));
       if (typeof window !== 'undefined') {
@@ -399,7 +426,8 @@ export default function App() {
     });
   };
 
-  const unpaidCount = tuitionRecords.filter((t) => t.status === 'belum').length;
+  const shownTuition = useSpreadsheetAuth ? records?.tuition || [] : tuitionRecords;
+  const unpaidCount = shownTuition.filter((t) => t.status === 'belum').length;
 
   // Rute admin & tutor (tidak tersedia di build web wali)
   if (AdminArea && (APP_MODE === 'admin' || currentPath === '/admin' || currentPath === '/tutor')) {
@@ -479,6 +507,7 @@ export default function App() {
 
           {/* Sisi Kanan: Child Switcher, Pemilih Tema & Tombol Keluar Akun */}
           <div className="flex items-center gap-2">
+            <div data-tour="child-switcher">
             <ChildSwitcher
               currentStudent={currentStudent}
               allStudents={students}
@@ -486,8 +515,10 @@ export default function App() {
               onSelectStudent={handleSwitchChild}
               onAddNewChildSuccess={handleAddNewChildSuccess}
             />
+            </div>
             <button
               type="button"
+              data-tour="logout"
               onClick={handleLockOrLogout}
               className="p-2 rounded-xl bg-blue-900/80 hover:bg-rose-900 text-white transition-colors"
               title="Kunci / Keluar Akun"
@@ -504,6 +535,7 @@ export default function App() {
         {useSpreadsheetAuth && currentStudent.pin_changed === false && (
           <button
             type="button"
+            data-tour="pin-warning"
             onClick={() => setOpenPinSignal((n) => n + 1)}
             className="w-full text-left bg-amber-100 border-2 border-amber-500 rounded-2xl p-4"
           >
@@ -529,7 +561,7 @@ export default function App() {
         </div>
 
         {currentStudent.details && (
-          <details className="bg-white rounded-2xl border-2 border-slate-200 p-4">
+          <details data-tour="child-data" className="bg-white rounded-2xl border-2 border-slate-200 p-4">
             <summary className="font-extrabold text-slate-900 cursor-pointer">Data Ananda</summary>
             <dl className="mt-3 space-y-2">
               {[
@@ -566,7 +598,20 @@ export default function App() {
             slideDirection === 'right' ? 'tab-slide-right' : 'tab-slide-left'
           }`}
         >
-          {activeTab === 'attendance' && <AttendanceTab records={studentAttendance} />}
+          {useSpreadsheetAuth && !records && (activeTab === 'attendance' || activeTab === 'tuition') && (
+            <div className="bg-white rounded-2xl border-2 border-slate-200 p-6 text-center font-bold text-slate-600">
+              {recordsFailed ? (
+                <button type="button" onClick={() => setRecordsRetry((n) => n + 1)} className="underline">
+                  Gagal memuat. Ketuk untuk coba lagi.
+                </button>
+              ) : (
+                'Memuat...'
+              )}
+            </div>
+          )}
+          {activeTab === 'attendance' && (!useSpreadsheetAuth || records) && (
+            <AttendanceTab records={useSpreadsheetAuth ? records!.attendance : studentAttendance} />
+          )}
           {activeTab === 'exam_results' && (
             <ExamResultsTab results={useSpreadsheetAuth ? sheetResults : studentExamResults} studentName={currentStudent.nickname} />
           )}
@@ -574,10 +619,10 @@ export default function App() {
             <LearningPlanTab materials={classMaterials} />
           )}
           {activeTab === 'gallery' && <GalleryTab items={driveGallery.length > 0 ? driveGallery : studentGallery} />}
-          {activeTab === 'tuition' && (
+          {activeTab === 'tuition' && (!useSpreadsheetAuth || records) && (
             <TuitionTab
               student={currentStudent}
-              records={tuitionRecords}
+              records={shownTuition}
               bankAccounts={courseBankAccounts}
               onUpdateRecord={handleUpdateTuition}
             />
@@ -686,6 +731,8 @@ export default function App() {
           </div>
         </div>
       )}
+
+      <GuideTour storageKey="rbe_tour_parent_v1" steps={parentTourSteps} />
 
       {/* Banner PWA 1-Klik Install ke Layar HP */}
       <InstallPwaPromptModal />

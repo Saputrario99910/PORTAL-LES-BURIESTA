@@ -4,7 +4,7 @@
  */
 import { googleSheetsWebhookUrl, googleSheetsWebhookSecret, getAdminPassword } from '../lib/supabase.ts';
 import { mockStudents } from '../data/mockData.ts'; // kosong; hanya untuk mode non-spreadsheet
-import { Student, GalleryItem, UnitExamResult } from '../types/index.ts';
+import { Student, GalleryItem, UnitExamResult, TuitionRecord, AttendanceRecord } from '../types/index.ts';
 import type { AdminPaymentVerification, RecurringBillingRule } from '../data/adminMockData.ts';
 
 export const useSpreadsheetAuth =
@@ -122,6 +122,10 @@ export async function fetchMyProfile(token: string): Promise<{ student: Student;
     teacher_feedback: '',
   }));
   return { student, results };
+}
+
+export async function fetchMyRecords(token: string): Promise<{ tuition: TuitionRecord[]; attendance: AttendanceRecord[] }> {
+  return callSheet('my_records', { token, access_key: accessKeyFor(token) });
 }
 
 export function getCachedStudents(): Student[] {

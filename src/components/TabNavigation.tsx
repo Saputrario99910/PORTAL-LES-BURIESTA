@@ -95,6 +95,7 @@ export const TabNavigation: React.FC<TabNavigationProps> = ({
           return (
             <button
               key={tab.id}
+              data-tour={`tab-${tab.id}`}
               type="button"
               onClick={() => handleTabClick(tab.id)}
               aria-pressed={isActive}
@@ -123,6 +124,7 @@ export const TabNavigation: React.FC<TabNavigationProps> = ({
       {/* 2. Fixed Bottom Navigation Bar Khusus Tampilan Layar HP (Mobile App Experience) */}
       <nav
         aria-label="Navigasi Utama HP"
+        data-tour="bottom-nav"
         className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t-2 border-slate-200 shadow-2xl px-2 py-1.5"
       >
         <div className="max-w-md mx-auto flex items-center justify-around gap-1">

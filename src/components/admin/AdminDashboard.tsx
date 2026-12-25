@@ -16,6 +16,8 @@ import { ScoreEntryModal } from './ScoreEntryModal.tsx';
 import { LearningPlanModal } from '../tutor/LearningPlanModal.tsx';
 import { getCachedStudents } from '../../services/sheetsAuth.ts';
 import { useBillingStore } from './useBillingStore.ts';
+import { GuideTour } from '../GuideTour.tsx';
+import { adminTourSteps } from '../../data/tourSteps.ts';
 import {
   CheckCircle2,
   Clock,
@@ -387,6 +389,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
           <button type="button" onClick={retrySave} className="underline font-bold">Simpan ulang</button>
         </div>
       )}
+      <GuideTour storageKey="rbe_tour_admin_v1" steps={adminTourSteps} />
       {/* 1. Top Navigation / Header Bar (Stitch.io Design) */}
       <header className="sticky top-0 z-30 bg-white text-blue-950 shadow-md border-b-4 border-amber-500">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
@@ -409,7 +412,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
 
           {/* Right Quick Action Buttons */}
           <nav aria-label="Navigasi Admin" className="flex flex-wrap items-center gap-2">
-            <button
+            <button data-tour="billing-settings"
               type="button"
               onClick={() => setShowBillingModal(true)}
               className="inline-flex items-center gap-1.5 min-h-10 px-3 py-1.5 rounded-xl bg-blue-950 hover:bg-blue-900 text-white text-xs sm:text-sm font-semibold transition-colors"
@@ -465,7 +468,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
         </div>
 
         {/* BAGIAN 1: KOTAK-KOTAK KELAS MENGAJAR (ALL-IN-ONE TUTOR & ABSENSI/NILAI) */}
-        <section aria-label="Kelola Kelas Mengajar">
+        <section aria-label="Kelola Kelas Mengajar" data-tour="classes">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
             <div>
               <h2 className="text-lg sm:text-xl font-black text-slate-900 flex items-center gap-2">
@@ -476,7 +479,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
                 Pilih kelas untuk mencatat absensi. Nilai akhir unit diisi lewat tombol Isi Nilai Unit.
               </p>
             </div>
-            <button
+            <button data-tour="upload-photo"
               type="button"
               onClick={() => setShowUploadModal(true)}
               className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-black text-xs sm:text-sm rounded-xl shadow-sm transition-all active:scale-95 shrink-0 self-start sm:self-auto"
@@ -484,7 +487,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
               <PlusCircle className="w-4 h-4 text-white" />
               <span>Upload Foto Kegiatan</span>
             </button>
-            <button
+            <button data-tour="material"
               type="button"
               onClick={() => setShowMaterialModal(true)}
               className="inline-flex items-center gap-2 px-4 py-2 bg-blue-900 text-white font-black text-xs sm:text-sm rounded-xl shadow-sm active:scale-95 shrink-0 self-start sm:self-auto"
@@ -492,7 +495,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
               <PlusCircle className="w-4 h-4" />
               <span>Isi Materi (opsional)</span>
             </button>
-            <button
+            <button data-tour="scores"
               type="button"
               onClick={() => setShowScoreModal(true)}
               className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white font-black text-xs sm:text-sm rounded-xl shadow-sm active:scale-95 shrink-0 self-start sm:self-auto"
@@ -555,7 +558,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
         </section>
 
         {/* BAGIAN 2: RINGKASAN KEUANGAN LEMBAGA */}
-        <section aria-label="Ringkasan Pemasukan dan Tagihan Tertunda" className="space-y-2.5 pt-2">
+        <section data-tour="finance" aria-label="Ringkasan Pemasukan dan Tagihan Tertunda" className="space-y-2.5 pt-2">
           <div className="flex items-center justify-between">
             <h2 className="text-xs sm:text-sm font-extrabold text-slate-700 uppercase tracking-wider flex items-center gap-2">
               <TrendingUp className="w-4 h-4 text-emerald-600" />
@@ -678,7 +681,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
         </section>
 
         {/* BAGIAN 3: MANAJEMEN PEMBAYARAN SISWA */}
-        <div id="verification-table-section" className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 bg-white p-5 rounded-2xl border-2 border-slate-200 shadow-xs scroll-mt-20">
+        <div data-tour="billing-list" id="verification-table-section" className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 bg-white p-5 rounded-2xl border-2 border-slate-200 shadow-xs scroll-mt-20">
           <div>
             <div className="flex items-center gap-2">
               <ShieldCheck className="w-6 h-6 text-emerald-700" />

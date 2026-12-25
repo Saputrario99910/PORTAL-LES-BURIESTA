@@ -58,7 +58,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({ records }) => {
       {/* Header Penjelasan Singkat */}
       <div className="bg-blue-50 rounded-2xl p-4 border border-blue-200">
         <h3 className="text-lg sm:text-xl font-extrabold text-blue-950">
-          Ringkasan Kehadiran 8 Pekan Terakhir
+          Ringkasan Kehadiran
         </h3>
         <p className="text-sm sm:text-base text-blue-900 mt-1">
           Berikut adalah catatan absensi dan evaluasi belajar ananda langsung dari pengajar.
@@ -96,7 +96,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({ records }) => {
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200">
               <div className="flex items-center gap-2">
                 <span className="bg-slate-900 text-white font-extrabold text-xs sm:text-sm px-2.5 py-1 rounded-lg">
-                  Pekan ke-{rec.week_number}
+                  Pertemuan ke-{rec.week_number}
                 </span>
                 <span className="font-extrabold text-slate-900 text-sm sm:text-base">
                   {rec.date}
@@ -106,13 +106,13 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({ records }) => {
             </div>
 
             {/* Materi Pembelajaran */}
-            <div className="mt-3">
+            {rec.topic && <div className="mt-3">
               <span className="text-xs font-bold text-slate-600 block">Materi Pelajaran:</span>
               <p className="text-base font-extrabold text-slate-900 mt-0.5">{rec.topic}</p>
-            </div>
+            </div>}
 
             {/* Catatan Pengajar */}
-            <div className="mt-3 p-3 bg-amber-50/70 rounded-xl border border-amber-200/80">
+            {rec.teacher_note && <div className="mt-3 p-3 bg-amber-50/70 rounded-xl border border-amber-200/80">
               <div className="flex items-start gap-2">
                 <MessageSquareQuote className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
                 <div>
@@ -124,7 +124,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({ records }) => {
                   </p>
                 </div>
               </div>
-            </div>
+            </div>}
           </div>
         ))}
       </div>

@@ -220,7 +220,7 @@ export const StudentProfileHeader: React.FC<StudentProfileHeaderProps> = ({
 
           {/* Tombol Hubungi Guru & Ganti PIN */}
           <div className="mt-4 flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
-            <button
+            <button data-tour="chat-admin"
               onClick={handleChatTeacher}
               className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-extrabold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-xs transition-colors"
             >
@@ -229,7 +229,7 @@ export const StudentProfileHeader: React.FC<StudentProfileHeaderProps> = ({
             </button>
 
             {/* Tombol Pengaturan PIN Baru */}
-            <button
+            <button data-tour="change-pin"
               type="button"
               onClick={() => {
                 setPinError('');
@@ -244,7 +244,7 @@ export const StudentProfileHeader: React.FC<StudentProfileHeaderProps> = ({
 
             {/* Tombol Pengaturan Kunci Aplikasi (App Lock) */}
             {onToggleAppLock && (
-              <button
+              <button data-tour="app-lock"
                 type="button"
                 onClick={onToggleAppLock}
                 className={`inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold px-3 py-2.5 rounded-xl border transition-colors ${
