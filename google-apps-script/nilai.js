@@ -63,6 +63,19 @@ function manualNames() {
   return map;
 }
 
+// Kolom D "Panggilan" di Data Akun Siswa, hanya yang sudah diubah dari bawaan (kata pertama nama),
+// agar kata pertama yang otomatis tidak mengalahkan pencocokan nama. Hasil: panggilan -> [nama]
+function editedNicknames() {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Data Akun Siswa");
+  var map = {};
+  (sheet ? sheet.getDataRange().getDisplayValues().slice(1) : []).forEach(function (r) {
+    var nick = nameKey(r[3]);
+    if (!nick || nick === nameKey(String(r[2]).trim().split(/\s+/)[0])) return;
+    (map[nick] = map[nick] || []).push(nameKey(r[2]));
+  });
+  return map;
+}
+
 function mergeScores(ss) {
   var students = readBlocks(ss, "DAFTAR KELAS");
   var classes = {};
@@ -78,21 +91,43 @@ function mergeScores(ss) {
   });
 
   var manual = manualNames();
-  readNickBlocks(ss).forEach(function (block) {
+  var aliases = editedNicknames();
+  var blocks = readNickBlocks(ss);
+  // Berapa blok memakai nama pendek yang sama
+  var usage = {};
+  blocks.forEach(function (b) {
+    b.rows.forEach(function (r) { usage[nameKey(r[1])] = (usage[nameKey(r[1])] || 0) + 1; });
+  });
+  // Siswa yang panggilannya ditulis sama di Data Akun Siswa, dibatasi pada daftar nama tertentu
+  var byAlias = function (nick, names) {
+    var owners = aliases[nameKey(nick)] || [];
+    return names.filter(function (n) { return owners.indexOf(nameKey(n)) !== -1; });
+  };
+  var lookup = function (nick, names) {
+    var found = byAlias(nick, names);
+    return found.length ? found : nickMatches(nick, names);
+  };
+  var everyone = students.map(function (s) { return s.name; });
+
+  blocks.forEach(function (block) {
     // Kelas blok ini = kelas dengan nama cocok terbanyak; minimal separuh dan dua kali kelas lain, agar tidak asal tebak
     var ranked = Object.keys(classes).map(function (name) {
-      var hits = block.rows.filter(function (r) { return nickMatches(r[1], classes[name]).length; }).length;
+      var hits = block.rows.filter(function (r) { return lookup(r[1], classes[name]).length; }).length;
       return { name: name, hits: hits };
     }).sort(function (a, b) { return b.hits - a.hits; });
     var best = ranked[0];
     var sure = best && best.hits >= block.rows.length * 0.5 && (!ranked[1] || best.hits >= ranked[1].hits * 2);
 
     var targets = block.rows.map(function (r) {
-      if (!sure) return null;
+      if (!sure) {
+        // Kelas tidak jelas: hanya panggilan yang menunjuk satu anak dan muncul di satu blok saja
+        var direct = byAlias(r[1], everyone);
+        return direct.length === 1 && usage[nameKey(r[1])] === 1 ? nameKey(direct[0]) : null;
+      }
       var chosen = manual[nameKey(r[1]) + "|" + nameKey(best.name)];
       var found = chosen
         ? classes[best.name].filter(function (n) { return nameKey(n) === chosen; })
-        : nickMatches(r[1], classes[best.name]);
+        : lookup(r[1], classes[best.name]);
       return found.length === 1 ? nameKey(found[0]) : null;
     });
 
