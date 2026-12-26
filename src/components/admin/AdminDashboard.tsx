@@ -13,8 +13,9 @@ import { BillingSettingsModal } from './BillingSettingsModal.tsx';
 import { PartialPaymentModal } from './PartialPaymentModal.tsx';
 import { syncToGoogleSheets } from '../../lib/supabase.ts';
 import { ScoreEntryModal } from './ScoreEntryModal.tsx';
+import { ScoreChartModal } from './ScoreChartModal.tsx';
 import { LearningPlanModal } from '../tutor/LearningPlanModal.tsx';
-import { getCachedStudents } from '../../services/sheetsAuth.ts';
+import { getCachedStudents, useSpreadsheetAuth } from '../../services/sheetsAuth.ts';
 import { useBillingStore } from './useBillingStore.ts';
 import { GuideTour } from '../GuideTour.tsx';
 import { adminTourSteps } from '../../data/tourSteps.ts';
@@ -66,6 +67,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
   const [selectedTeachingClass, setSelectedTeachingClass] = useState<TeachingClass | null>(null);
   const [showMaterialModal, setShowMaterialModal] = useState<boolean>(false);
   const [showScoreModal, setShowScoreModal] = useState<boolean>(false);
+  const [chartClass, setChartClass] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const teachingClassesData = getTeachingClasses();
@@ -408,6 +410,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
         />
       )}
 
+      {chartClass && (
+        <ScoreChartModal
+          classNames={teachingClassesData.map((cls) => cls.name)}
+          initialClass={chartClass}
+          onClose={() => setChartClass(null)}
+        />
+      )}
+
       {showMaterialModal && (
         <LearningPlanModal
           onClose={() => setShowMaterialModal(false)}
@@ -515,6 +525,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
                     <span>Buka & Isi Absensi</span>
                     <ChevronRight className="w-3.5 h-3.5 opacity-70" />
                   </button>
+                  {useSpreadsheetAuth && (
+                    <button
+                      type="button"
+                      onClick={() => setChartClass(cls.name)}
+                      className="mt-2 w-full py-2 px-4 rounded-xl border-2 border-blue-900 text-blue-900 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 active:scale-95"
+                    >
+                      <TrendingUp className="w-4 h-4" />
+                      <span>Grafik Nilai</span>
+                    </button>
+                  )}
                 </div>
               </div>
             ))}

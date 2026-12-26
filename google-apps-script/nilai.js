@@ -238,8 +238,9 @@ function handleScoreAction(action, data) {
   var sheet = ss.getSheetByName("SCORE SISWA");
   var rows = scoreRows(sheet, className);
   var keys = Object.keys(rows);
-  if (!keys.length) return { status: "error", message: "Kelas ini belum ada di tab SCORE SISWA." };
-  var columns = scoreColumns(rows[keys[0]].header);
+  // Melihat nilai tetap bisa untuk kelas yang hanya ada di tab SCORE; menyimpan tidak
+  if (!keys.length && action !== "get_scores") return { status: "error", message: "Kelas ini belum ada di tab SCORE SISWA." };
+  var columns = keys.length ? scoreColumns(rows[keys[0]].header) : {};
 
   if (action === "get_scores") {
     var merged = mergeScores(ss).result;
@@ -249,7 +250,10 @@ function handleScoreAction(action, data) {
         var item = merged[nameKey(s.name)];
         return { name: s.name, scores: item ? item.scores : {}, missing: !rows[nameKey(s.name)] };
       });
-    return { status: "success", units: Object.keys(columns).map(Number).sort(function (a, b) { return a - b; }), students: students };
+    var units = {};
+    Object.keys(columns).forEach(function (u) { units[u] = true; });
+    students.forEach(function (s) { Object.keys(s.scores).forEach(function (u) { units[u] = true; }); });
+    return { status: "success", units: Object.keys(units).map(Number).sort(function (a, b) { return a - b; }), students: students };
   }
 
   var column = columns[String(data.unit)];
