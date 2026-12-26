@@ -196,47 +196,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
   // 3. Simpan Pengaturan Tagihan Rutin
   const handleSaveBillingRule = (updatedRule: RecurringBillingRule) => {
     setBillingRules([updatedRule]);
-    showToast(`Pengaturan tarif "${updatedRule.title}" berhasil diperbarui.`);
-  };
-
-  // 4. Generate Tagihan Bulanan ke Semua Siswa, nominal mengikuti kelasnya
-  const handleGenerateMonthlyBills = (rule: RecurringBillingRule, targetMonth: string) => {
-    setBillingRules([rule]);
-    // Siswa yang sudah punya tagihan sama di periode ini tidak ditagih dua kali
-    const billed = new Set(
-      payments
-        .filter((p) => p.billing_title === rule.title && p.billing_month === targetMonth)
-        .map((p) => p.student_id)
-    );
-    const newBills: AdminPaymentVerification[] = adminStudentOptions.flatMap((student) => {
-      const amount = rule.class_amounts?.[student.class_level] || 0;
-      if (!amount || billed.has(student.id)) return [];
-      return [{
-        id: `gen_pay_${Date.now()}_${student.id}`,
-        student_id: student.id,
-        student_name: student.name,
-        nickname: student.name.split(' ')[0],
-        student_class: student.class_level,
-        billing_title: rule.title,
-        billing_month: targetMonth,
-        billing_type: rule.billing_type,
-        amount,
-        paid_amount: 0,
-        remaining_amount: amount,
-        upload_date: `Jatuh tempo: ${rule.due_day_of_month} ${targetMonth}`,
-        proof_image_url: '',
-        sender_bank: 'Menunggu Pembayaran',
-        sender_account_name: '-',
-        status: 'menunggu' as const,
-      }];
-    });
-
-    setPayments((prev) => [...newBills, ...prev]);
     setShowBillingModal(false);
-    const skipped = adminStudentOptions.length - newBills.length;
     showToast(
-      `${newBills.length} tagihan ${rule.title} periode ${targetMonth} diterbitkan.` +
-        (skipped ? ` ${skipped} siswa dilewati (sudah ditagih atau kelasnya belum ada nominal).` : '')
+      updatedRule.auto
+        ? 'Tarif disimpan. Tagihan bulan ini sedang dibuat, tunggu sebentar.'
+        : 'Tarif disimpan. Tagihan otomatis masih mati.'
     );
   };
 
@@ -369,7 +333,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
         </p>
         {billingState === 'error' && (
           <div className="flex gap-2">
-            <button type="button" onClick={reloadBilling} className="px-4 py-2 rounded-xl bg-blue-950 text-white text-sm font-semibold">
+            <button type="button" onClick={() => reloadBilling()} className="px-4 py-2 rounded-xl bg-blue-950 text-white text-sm font-semibold">
               Coba Lagi
             </button>
             <button type="button" onClick={onBackToPortal} className="px-4 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold">
@@ -980,7 +944,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
           students={adminStudentOptions}
           onClose={() => setShowBillingModal(false)}
           onSaveRule={handleSaveBillingRule}
-          onGenerateMonthlyBills={handleGenerateMonthlyBills}
           onCreateCustomBill={handleCreateCustomBill}
         />
       )}

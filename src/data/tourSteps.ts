@@ -19,7 +19,7 @@ export const parentTourSteps: TourStep[] = [
 
 export const adminTourSteps: TourStep[] = [
   { title: 'Selamat datang di Halaman Admin', text: 'Ini panduan singkat tiap tombol. Bisa dilewati kapan saja.' },
-  { target: 'billing-settings', title: 'Pengaturan Tagihan / SPP', text: 'Isi nominal SPP tiap kelas, terbitkan tagihan bulanan, atau buat tagihan khusus.' },
+  { target: 'billing-settings', title: 'Pengaturan Tagihan / SPP', text: 'Isi SPP dan biaya tambahan tiap kelas. Tagihan bulanan muncul sendiri. Bisa juga buat tagihan khusus.' },
   { target: 'upload-photo', title: 'Upload Foto Kegiatan', text: 'Kirim foto kegiatan ke portal wali.' },
   { target: 'material', title: 'Isi Materi', text: 'Tulis materi yang dipelajari kelas. Boleh dikosongkan.' },
   { target: 'scores', title: 'Isi Nilai Unit', text: 'Pilih kelas dan unit, lalu isi nilai tiap siswa. Dipakai saat ujian akhir unit.' },

@@ -38,7 +38,11 @@ function writeRule(sheet, rule) {
   if (rows.length) sheet.getRange(2, 1, rows.length, 2).setValues(rows);
   sheet.getRange(2, 4).setValue(JSON.stringify({
     id: String(rule.id), title: String(rule.title), billing_type: String(rule.billing_type),
-    default_amount: Number(rule.default_amount) || 0, due_day_of_month: Number(rule.due_day_of_month) || 10, active: true
+    default_amount: Number(rule.default_amount) || 0, due_day_of_month: Number(rule.due_day_of_month) || 10, active: true, auto: rule.auto === true,
+    extras: (rule.extras || []).map(function (e) {
+      return { id: String(e.id), name: String(e.name).slice(0, 80), amount: Number(e.amount) || 0,
+        class_name: String(e.class_name || ""), start: String(e.start), months: Number(e.months) || 0 };
+    })
   }));
 }
 
@@ -62,6 +66,97 @@ function upsertBills(sheet, bills) {
     var start = sheet.getLastRow() + 1;
     sheet.getRange(start, 1, added.length, 5).setNumberFormat("@");
     sheet.getRange(start, 1, added.length, BILL_HEADER.length).setValues(added);
+  }
+}
+
+var MONTH_NAMES = ["Januari", "Februari", "Maret", "April", "Mei", "Juni",
+  "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+
+// Komponen tagihan satu kelas pada bulan "yyyy-MM": SPP + biaya tambahan yang masih berlaku
+function monthlyItems(rule, className, month) {
+  var count = function (ym) { var p = String(ym).split("-"); return Number(p[0]) * 12 + Number(p[1]); };
+  var items = [];
+  var add = function (id, kind, description, price) {
+    if (price > 0) items.push({ id: id, kind: kind, description: description, quantity: 1, unit_price: price, line_total: price });
+  };
+  add("spp", "spp", "SPP", Number((rule.class_amounts || {})[className]) || 0);
+  (rule.extras || []).forEach(function (e) {
+    var passed = count(month) - count(e.start);
+    if ((!e.class_name || e.class_name === className) && passed >= 0 && (!e.months || passed < e.months)) {
+      add(e.id, "lainnya", e.name, Number(e.amount) || 0);
+    }
+  });
+  return items;
+}
+
+/**
+ * Tagihan bulan ini yang perlu dibuat atau diperbarui. Yang sudah dibayar, dicicil,
+ * atau sudah dikirimi bukti tidak pernah diubah.
+ */
+function planMonthlyBills(rule, students, bills, month, hasProof) {
+  var parts = month.split("-");
+  var period = MONTH_NAMES[Number(parts[1]) - 1] + " " + parts[0];
+  var changed = [];
+  students.forEach(function (s) {
+    var items = monthlyItems(rule, s.class_level, month);
+    var total = items.reduce(function (sum, i) { return sum + i.line_total; }, 0);
+    var id = "auto_" + month.replace("-", "") + "_" + String(s.id).replace(/[^\w-]/g, "");
+    var old = bills.filter(function (b) { return b.id === id; })[0];
+    if (!total) return;
+    if (old) {
+      if (old.status !== "menunggu" || Number(old.paid_amount) || hasProof(s, old)) return;
+    } else if (bills.some(function (b) {
+      // Sudah ditagih SPP secara manual di bulan ini
+      return b.student_id === s.id && b.billing_month === period &&
+        (b.billing_title === rule.title || (b.line_items || []).some(function (i) { return i.kind === "spp"; }));
+    })) return;
+
+    var bill = {
+      id: id, auto: true, student_id: s.id, student_name: s.name, nickname: s.name.split(" ")[0],
+      student_class: s.class_level, billing_title: rule.title, billing_month: period, billing_type: "bulanan",
+      amount: total, total_amount: total, paid_amount: 0, remaining_amount: total, line_items: items,
+      upload_date: "Jatuh tempo: " + rule.due_day_of_month + " " + period,
+      proof_image_url: "", sender_bank: "Menunggu Pembayaran", sender_account_name: "-", status: "menunggu"
+    };
+    var same = old && ["student_name", "student_class", "billing_title", "upload_date", "amount", "line_items"]
+      .every(function (k) { return JSON.stringify(old[k]) === JSON.stringify(bill[k]); });
+    if (!same) changed.push(bill);
+  });
+  return changed;
+}
+
+function proofKeys() {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Bukti Pembayaran");
+  var keys = {};
+  (sheet ? sheet.getDataRange().getDisplayValues().slice(1) : []).forEach(function (r) {
+    keys[r[1].trim() + "|" + nameKey(r[3]) + "|" + String(r[4]).replace(/\D/g, "")] = true;
+  });
+  return keys;
+}
+
+/**
+ * Dipanggil saat admin atau wali membuka web: tagihan bulan ini muncul sendiri, mengikuti
+ * daftar siswa dan tarif terbaru. Paling sering sekali per 10 menit.
+ */
+function ensureMonthlyBills() {
+  var cache = CacheService.getScriptCache();
+  if (cache.get("billsync")) return;
+  var feeSheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Tarif SPP");
+  var rule = feeSheet && readRule(feeSheet);
+  if (!rule || !rule.auto) return;
+  var students = syncStudents(); // di luar kunci: fungsi ini mengunci sendiri
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var billSheet = getLogSheet("Data Tagihan", BILL_HEADER);
+    var proofs = proofKeys();
+    var month = Utilities.formatDate(new Date(), "Asia/Jakarta", "yyyy-MM");
+    upsertBills(billSheet, planMonthlyBills(rule, students, readBills(billSheet), month, function (s, b) {
+      return proofs[s.token + "|" + nameKey(b.billing_month) + "|" + Number(b.amount)] === true;
+    }));
+    cache.put("billsync", "1", 600);
+  } finally {
+    lock.releaseLock();
   }
 }
 
@@ -112,6 +207,7 @@ function parentAttendance(student) {
 }
 
 function handleBillingAction(action, data) {
+  if (action === "get_billing") ensureMonthlyBills();
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -119,7 +215,10 @@ function handleBillingAction(action, data) {
     var feeSheet = getLogSheet("Tarif SPP", FEE_HEADER);
     if (action === "save_billing") {
       if (Array.isArray(data.bills)) upsertBills(billSheet, data.bills);
-      if (data.rule) writeRule(feeSheet, data.rule);
+      if (data.rule) {
+        writeRule(feeSheet, data.rule);
+        CacheService.getScriptCache().remove("billsync"); // tarif baru langsung dipakai
+      }
       return { status: "success" };
     }
     return { status: "success", bills: readBills(billSheet), rule: readRule(feeSheet) };

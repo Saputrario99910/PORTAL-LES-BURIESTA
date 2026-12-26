@@ -33,13 +33,13 @@ export function useBillingStore() {
   const saved = useRef(new Map<string, string>()); // isi yang sudah ada di spreadsheet
   const savedRule = useRef('');
 
-  const reloadBilling = useCallback(async () => {
+  const reloadBilling = useCallback(async (quiet?: boolean) => {
     if (!useSpreadsheetAuth) return;
-    setBillingState('loading');
+    if (quiet !== true) setBillingState('loading');
     try {
       const server = await fetchBilling();
       saved.current = new Map(server.bills.map((b) => [b.id, JSON.stringify(b)]));
-      savedRule.current = server.rule ? JSON.stringify(server.rule) : '';
+      if (server.rule) savedRule.current = JSON.stringify(server.rule);
       const local = readLocal<AdminPaymentVerification[]>(BILLS_KEY, []);
       const pending = new Set(readLocal<string[]>(PENDING_KEY, []));
       const byId = new Map(server.bills.map((b) => [b.id, b]));
@@ -52,7 +52,7 @@ export function useBillingStore() {
       setBillingState('ready');
     } catch (e) {
       console.warn('Gagal memuat tagihan:', e);
-      setBillingState('error');
+      if (quiet !== true) setBillingState('error');
     }
   }, []);
 
@@ -80,6 +80,8 @@ export function useBillingStore() {
         const left = readLocal<string[]>(PENDING_KEY, []).filter((id) => !ids.includes(id));
         localStorage.setItem(PENDING_KEY, JSON.stringify(left));
         setUnsaved(false);
+        // Tarif baru: ambil tagihan otomatis yang dibuat server
+        if (ruleChanged && rule?.auto) reloadBilling(true);
       })
       .catch((e) => {
         console.warn('Gagal menyimpan tagihan:', e);

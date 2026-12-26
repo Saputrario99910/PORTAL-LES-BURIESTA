@@ -344,6 +344,8 @@ function handleUploadAction(action, data) {
   }
 
   if (action === "my_records") {
+    // Gagal membuat tagihan baru tidak boleh menutup data yang sudah ada
+    try { ensureMonthlyBills(); } catch (err) { console.warn("Tagihan otomatis gagal: " + err); }
     return { status: "success", tuition: parentTuition(student), attendance: parentAttendance(student) };
   }
 

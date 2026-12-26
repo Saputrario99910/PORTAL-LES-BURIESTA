@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { RecurringBillingRule, AdminStudentOption } from '../../data/adminMockData.ts';
 import { InvoiceLineItem, InvoiceItemKind } from '../../types/index.ts';
+import { RecurringFeeForm } from './RecurringFeeForm.tsx';
 import { X, Calendar, Settings, DollarSign, Users, AlertCircle, Check, Plus, Trash2, Receipt } from 'lucide-react';
 
 interface BillingSettingsModalProps {
@@ -8,7 +9,6 @@ interface BillingSettingsModalProps {
   students: AdminStudentOption[];
   onClose: () => void;
   onSaveRule: (updatedRule: RecurringBillingRule) => void;
-  onGenerateMonthlyBills: (rule: RecurringBillingRule, targetMonth: string) => void;
   onCreateCustomBill: (billData: {
     title: string;
     billingType: 'bulanan' | 'per_pertemuan' | 'lainnya';
@@ -25,7 +25,6 @@ export const BillingSettingsModal: React.FC<BillingSettingsModalProps> = ({
   students,
   onClose,
   onSaveRule,
-  onGenerateMonthlyBills,
   onCreateCustomBill,
 }) => {
   const thisMonth = new Date().toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
@@ -45,7 +44,6 @@ export const BillingSettingsModal: React.FC<BillingSettingsModalProps> = ({
 
   const classNames = [...new Set(students.map((s) => s.class_level))];
 
-  const [generateMonth, setGenerateMonth] = useState<string>(thisMonth);
 
   // State untuk form Tagihan Khusus / Invoice Dinamis (Line Items)
   const [customTitle, setCustomTitle] = useState<string>('SPP Reguler');
@@ -130,16 +128,14 @@ export const BillingSettingsModal: React.FC<BillingSettingsModalProps> = ({
 
   const handleSaveRecurringRule = (e: React.FormEvent) => {
     e.preventDefault();
-    onSaveRule(currentRule);
-  };
-
-  const handleTriggerGenerate = () => {
-    const summary = classNames
-      .map((name) => `${name}: ${currentRule.class_amounts?.[name] ? formatRupiah(currentRule.class_amounts[name]) : 'dilewati'}`)
-      .join('\n');
-    if (window.confirm(`Terbitkan "${currentRule.title}" periode "${generateMonth}"?\n\n${summary}`)) {
-      onGenerateMonthlyBills(currentRule, generateMonth);
+    const extras = currentRule.extras || [];
+    if (extras.some((x) => !x.name.trim() || !x.amount)) {
+      alert('Isi nama dan nominal setiap biaya tambahan, atau hapus barisnya.');
+      return;
     }
+    const message = `Tagihan ${thisMonth} akan langsung dibuat dan terlihat oleh wali murid. Lanjutkan?`;
+    if (currentRule.auto && !window.confirm(message)) return;
+    onSaveRule(currentRule);
   };
 
   const handleCreateCustomBill = (e: React.FormEvent) => {
@@ -171,7 +167,7 @@ export const BillingSettingsModal: React.FC<BillingSettingsModalProps> = ({
             <div>
               <h3 className="text-lg font-black tracking-tight">Pengaturan & Terbitkan Tagihan</h3>
               <p className="text-xs text-slate-300">
-                Atur tarif otomatis atau buat tagihan baru (SPP, Modul, Pertemuan)
+                Atur sekali, tagihan bulanan muncul sendiri
               </p>
             </div>
           </div>
@@ -196,7 +192,7 @@ export const BillingSettingsModal: React.FC<BillingSettingsModalProps> = ({
             }`}
           >
             <Calendar className="w-4 h-4" />
-            <span>Tarif Tagihan Rutin (1x Setting)</span>
+            <span>Tagihan Otomatis per Kelas</span>
           </button>
           <button
             type="button"
@@ -215,149 +211,9 @@ export const BillingSettingsModal: React.FC<BillingSettingsModalProps> = ({
         {/* Konten Tab */}
         <div className="p-6 overflow-y-auto space-y-6">
           {activeTab === 'recurring' ? (
-            <div className="space-y-6">
-              {/* Box Pengaturan Tarif */}
-              <form onSubmit={handleSaveRecurringRule} className="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-4">
-                <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-                  <span className="text-xs font-black uppercase text-slate-700 tracking-wider">
-                    ⚙️ Pengaturan Standar Tagihan Berulang
-                  </span>
-                  <span className="text-[11px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
-                    Tersimpan di Spreadsheet
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Nama Tagihan Default
-                    </label>
-                    <input
-                      type="text"
-                      value={currentRule.title}
-                      onChange={(e) => setCurrentRule({ ...currentRule, title: e.target.value })}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 outline-hidden bg-white"
-                      placeholder="Contoh: SPP Reguler Bulanan"
-                      required
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Tipe Penagihan
-                    </label>
-                    <select
-                      value={currentRule.billing_type}
-                      onChange={(e) =>
-                        setCurrentRule({
-                          ...currentRule,
-                          billing_type: e.target.value as 'bulanan' | 'per_pertemuan',
-                        })
-                      }
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 outline-hidden bg-white"
-                    >
-                      <option value="bulanan">Bulanan (SPP per Bulan)</option>
-                      <option value="per_pertemuan">Per Pertemuan (Paket Sesi / Les Privat)</option>
-                    </select>
-                  </div>
-
-                  <div className="sm:col-span-2 order-last">
-                    <span className="block text-xs font-bold text-slate-700 mb-1">SPP per Kelas (Rp)</span>
-                    {classNames.length === 0 && (
-                      <p className="text-xs text-slate-500">Belum ada kelas.</p>
-                    )}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      {classNames.map((name) => (
-                        <label key={name} className="flex items-center justify-between gap-2 text-xs font-bold text-slate-700">
-                          <span className="min-w-0">{name}</span>
-                          <input
-                            type="number"
-                            min={0}
-                            step={5000}
-                            inputMode="numeric"
-                            value={currentRule.class_amounts?.[name] || ''}
-                            onChange={(e) =>
-                              setCurrentRule({
-                                ...currentRule,
-                                class_amounts: { ...currentRule.class_amounts, [name]: Number(e.target.value) || 0 },
-                              })
-                            }
-                            placeholder="0"
-                            className="w-32 shrink-0 px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold font-mono focus:border-emerald-600 outline-hidden bg-white"
-                          />
-                        </label>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Tanggal Jatuh Tempo Bulanan
-                    </label>
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-slate-600">Setiap tanggal</span>
-                      <input
-                        type="number"
-                        min={1}
-                        max={31}
-                        value={currentRule.due_day_of_month}
-                        onChange={(e) =>
-                          setCurrentRule({
-                            ...currentRule,
-                            due_day_of_month: Number(e.target.value) || 10,
-                          })
-                        }
-                        className="w-20 px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold text-center focus:border-emerald-600 outline-hidden bg-white"
-                        required
-                      />
-                      <span className="text-xs font-bold text-slate-600">tiap bulannya</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex justify-end pt-2">
-                  <button
-                    type="submit"
-                    className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 transition-colors"
-                  >
-                    <Check className="w-4 h-4 text-emerald-400" />
-                    <span>Simpan Pengaturan Tarif</span>
-                  </button>
-                </div>
-              </form>
-
-              {/* Box Terbitkan ke Semua Siswa */}
-              <div className="bg-emerald-50 border-2 border-emerald-400 p-5 rounded-2xl space-y-3">
-                <div className="flex items-center gap-2 text-emerald-950 font-black text-sm">
-                  <Users className="w-5 h-5 text-emerald-700" />
-                  <span>Terbitkan Tagihan Rutin ke Semua Siswa</span>
-                </div>
-                <p className="text-xs text-emerald-900 font-medium">
-                  Cukup pilih periode bulan, lalu klik terbitkan. Sistem akan otomatis membuat tagihan berstatus "Menunggu Pembayaran" sesuai nominal kelasnya. Kelas tanpa nominal dilewati.
-                </p>
-
-                <div className="flex flex-col sm:flex-row items-center gap-3 pt-2">
-                  <div className="w-full sm:w-60">
-                    <input
-                      type="text"
-                      value={generateMonth}
-                      onChange={(e) => setGenerateMonth(e.target.value)}
-                      placeholder="Misal: Desember 2024"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-emerald-300 bg-white text-sm font-bold text-slate-900 focus:border-emerald-600 outline-hidden"
-                    />
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={handleTriggerGenerate}
-                    className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-extrabold text-sm shadow-md transition-all active:scale-95 flex items-center justify-center gap-2"
-                  >
-                    <Check className="w-4 h-4" />
-                    <span>Terbitkan ke Semua ({students.length} Siswa)</span>
-                  </button>
-                </div>
-              </div>
-            </div>
+            <form onSubmit={handleSaveRecurringRule}>
+              <RecurringFeeForm rule={currentRule} classNames={classNames} onChange={setCurrentRule} />
+            </form>
           ) : (
             /* TAB 2: Tagihan Khusus & Dynamic Invoice (Line Items) */
             <form onSubmit={handleCreateCustomBill} className="space-y-4">

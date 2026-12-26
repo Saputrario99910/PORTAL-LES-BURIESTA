@@ -48,6 +48,17 @@ export interface RecurringBillingRule {
   class_amounts?: Record<string, number>; // SPP per kelas
   due_day_of_month: number;
   active: boolean;
+  auto?: boolean; // tagihan bulanan dibuat sendiri oleh server
+  extras?: ExtraFee[];
+}
+
+export interface ExtraFee {
+  id: string;
+  name: string;
+  amount: number;
+  class_name: string; // '' = semua kelas
+  start: string; // yyyy-MM
+  months: number; // 0 = terus-menerus
 }
 
 export const initialRecurringBillingRules: RecurringBillingRule[] = [];
