@@ -12,6 +12,7 @@ import {
   initialInstitutionConfig,
 } from './data/mockData.ts';
 import { useSpreadsheetAuth, getCachedStudents, getMyStudents, saveMyStudents, clearMyStudents, fetchMyProfile, fetchMyRecords, fetchMaterials, fetchGallery, hasAccessKey, clearAccessKeys, SESSION_EXPIRED, LessonMaterial } from './services/sheetsAuth.ts';
+import { isPushActive, unsubscribeUserFromPush } from './lib/pushNotification.ts';
 import { Student, TuitionRecord, InstitutionConfig, UnitExamResult, AttendanceRecord } from './types/index.ts';
 import { StudentProfileHeader } from './components/StudentProfileHeader.tsx';
 import { TabNavigation, ActiveTabType } from './components/TabNavigation.tsx';
@@ -205,6 +206,8 @@ export default function App() {
       // Keluar = semua anak di HP ini harus memasukkan PIN lagi
       unlockedStudentIds.forEach((id) => localStorage.removeItem(`rbe_auth_${id}`));
       localStorage.removeItem('rbe_unlocked_children_v2');
+      // HP yang sudah keluar tidak lagi menerima kabar tagihan anak
+      students.filter((s) => isPushActive('wali', s.token)).forEach((s) => void unsubscribeUserFromPush('wali', s.token));
       clearAccessKeys();
       clearMyStudents();
     }

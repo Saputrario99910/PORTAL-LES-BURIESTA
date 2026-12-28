@@ -1,128 +1,60 @@
-import { supabase } from './supabase.ts';
+/** Notifikasi HP. Langganan tiap HP disimpan di spreadsheet lewat Apps Script. */
+import { pushRequest } from '../services/sheetsAuth.ts';
 
-const VAPID_PUBLIC_KEY = import.meta.env.VITE_VAPID_PUBLIC_KEY || '';
+export type PushRole = 'wali' | 'admin';
 
-/**
- * Konversi base64 VAPID key ke Uint8Array yang dibutuhkan PushManager
- */
-function urlBase64ToUint8Array(base64String: string): Uint8Array {
-  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
-  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
-  const rawData = window.atob(base64);
-  const outputArray = new Uint8Array(rawData.length);
-  for (let i = 0; i < rawData.length; ++i) {
-    outputArray[i] = rawData.charCodeAt(i);
-  }
-  return outputArray;
+const flag = (role: PushRole, token = '') => `rbe_push_${role}_${token}`;
+
+export const isPushNotificationSupported = () =>
+  typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+
+export const isPushActive = (role: PushRole, token?: string) =>
+  isPushNotificationSupported() && Notification.permission === 'granted' && localStorage.getItem(flag(role, token)) === '1';
+
+function toBytes(base64: string) {
+  const padded = (base64 + '='.repeat((4 - (base64.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/');
+  return Uint8Array.from(window.atob(padded), (c) => c.charCodeAt(0));
 }
 
-/**
- * Cek apakah browser mendukung Web Push & Notifikasi
- */
-export function isPushNotificationSupported(): boolean {
-  return typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
-}
+const sameKey = (current: ArrayBuffer | null, wanted: Uint8Array) =>
+  !!current && new Uint8Array(current).join() === wanted.join();
 
-/**
- * Cek status izin notifikasi saat ini
- */
-export function getNotificationPermissionState(): NotificationPermission {
-  if (typeof window === 'undefined' || !('Notification' in window)) {
-    return 'denied';
-  }
-  return Notification.permission;
-}
-
-/**
- * Minta izin notifikasi dan simpan subscription ke Supabase
- */
-export async function subscribeUserToPush(studentId?: string): Promise<{ success: boolean; message: string }> {
+export async function subscribeUserToPush(role: PushRole, token?: string): Promise<{ success: boolean; message: string }> {
   if (!isPushNotificationSupported()) {
-    return { success: false, message: 'Browser ini tidak mendukung Web Push Notification.' };
+    return { success: false, message: 'HP ini belum bisa menerima notifikasi. Di iPhone, pasang dulu web ini ke Layar Utama lalu buka dari ikonnya.' };
   }
-
-  if (!VAPID_PUBLIC_KEY) {
-    return { success: false, message: 'VAPID Public Key belum dikonfigurasi di environment.' };
-  }
-
   try {
-    const permission = await Notification.requestPermission();
-    if (permission !== 'granted') {
-      return { success: false, message: 'Izin notifikasi tidak diberikan oleh pengguna.' };
+    // Harus diminta paling awal: iPhone hanya mengizinkan langsung dari tombol yang ditekan
+    if ((await Notification.requestPermission()) !== 'granted') {
+      return { success: false, message: 'Izin notifikasi belum diberikan. Aktifkan di pengaturan HP untuk web ini.' };
     }
-
+    const { public_key } = await pushRequest('push_key', {});
+    const serverKey = toBytes(public_key!);
     const registration = await navigator.serviceWorker.ready;
     let subscription = await registration.pushManager.getSubscription();
-
-    if (!subscription) {
-      const convertedVapidKey = urlBase64ToUint8Array(VAPID_PUBLIC_KEY);
-      subscription = await registration.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: convertedVapidKey,
-      });
+    if (subscription && !sameKey(subscription.options.applicationServerKey, serverKey)) {
+      await subscription.unsubscribe();
+      subscription = null;
     }
-
-    const subJson = subscription.toJSON();
-    const endpoint = subJson.endpoint;
-    const p256dh = subJson.keys?.p256dh;
-    const auth = subJson.keys?.auth;
-
-    if (!endpoint || !p256dh || !auth) {
-      return { success: false, message: 'Gagal mengekstrak kredensial subscription push.' };
-    }
-
-    // Simpan ke Supabase jika client aktif
-    if (supabase) {
-      const { error } = await supabase.from('push_subscriptions').upsert(
-        {
-          student_id: studentId || null,
-          endpoint,
-          p256dh,
-          auth,
-          user_agent: navigator.userAgent,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: 'endpoint' }
-      );
-
-      if (error) {
-        console.warn('Gagal menyimpan subscription ke Supabase:', error.message);
-      }
-    }
-
-    localStorage.setItem('rbe_push_subscribed', 'true');
-    return { success: true, message: 'Notifikasi berhasil diaktifkan di perangkat ini!' };
-  } catch (err: any) {
-    console.error('Error saat subscribe push notification:', err);
-    return { success: false, message: err?.message || 'Terjadi kesalahan saat mengaktifkan notifikasi.' };
+    subscription ??= await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: serverKey });
+    await pushRequest('subscribe_push', { role, token, subscription: subscription.toJSON() });
+    localStorage.setItem(flag(role, token), '1');
+    return { success: true, message: 'Notifikasi aktif di HP ini.' };
+  } catch (err) {
+    console.warn('Gagal mengaktifkan notifikasi:', err);
+    return { success: false, message: 'Notifikasi gagal diaktifkan. Coba lagi sebentar lagi.' };
   }
 }
 
-/**
- * Berhenti berlangganan push notification
- */
-export async function unsubscribeUserFromPush(): Promise<{ success: boolean; message: string }> {
-  if (!isPushNotificationSupported()) {
-    return { success: false, message: 'Browser tidak mendukung push notification.' };
-  }
-
+export async function unsubscribeUserFromPush(role: PushRole, token?: string): Promise<{ success: boolean; message: string }> {
   try {
     const registration = await navigator.serviceWorker.ready;
     const subscription = await registration.pushManager.getSubscription();
-
-    if (subscription) {
-      const endpoint = subscription.endpoint;
-      await subscription.unsubscribe();
-
-      if (supabase) {
-        await supabase.from('push_subscriptions').delete().eq('endpoint', endpoint);
-      }
-    }
-
-    localStorage.removeItem('rbe_push_subscribed');
-    return { success: true, message: 'Notifikasi berhasil dinonaktifkan di perangkat ini.' };
-  } catch (err: any) {
-    console.error('Error saat unsubscribe:', err);
-    return { success: false, message: err?.message || 'Gagal menonaktifkan notifikasi.' };
+    if (subscription) await pushRequest('unsubscribe_push', { role, token, endpoint: subscription.endpoint });
+    localStorage.removeItem(flag(role, token));
+    return { success: true, message: 'Notifikasi dimatikan di HP ini.' };
+  } catch (err) {
+    console.warn('Gagal mematikan notifikasi:', err);
+    return { success: false, message: 'Gagal mematikan notifikasi. Periksa internet Anda.' };
   }
 }

@@ -388,6 +388,7 @@ function handleUploadAction(action, data) {
     cleanCell(data.transfer_date), cleanCell(data.sender_last4), cleanCell(data.sender_name),
     proof.getUrl()
   ]);
+  notifyAdmin("Bukti bayar baru", "Wali " + student.name + ": " + cleanCell(data.period).replace(/^'/, "") + ", " + rupiah(data.amount) + ". Mohon dicek.");
   return { status: "success" };
 }
 
@@ -433,6 +434,11 @@ function doPost(e) {
       var denied = checkAdmin(data);
       if (denied) return jsonResponse({ status: "unauthorized", message: denied });
       if (action === "admin_login") return jsonResponse({ status: "success" });
+    }
+
+    // NOTIFIKASI HP
+    if (action === "push_key" || action === "subscribe_push" || action === "unsubscribe_push") {
+      return jsonResponse(handlePushAction(action, data));
     }
 
     // AKUN SISWA (mode sementara selama Supabase belum tersedia)

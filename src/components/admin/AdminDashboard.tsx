@@ -16,6 +16,7 @@ import { ScoreChartModal } from './ScoreChartModal.tsx';
 import { LearningPlanModal } from '../tutor/LearningPlanModal.tsx';
 import { getCachedStudents, useSpreadsheetAuth } from '../../services/sheetsAuth.ts';
 import { billMessage } from './billMessage.ts';
+import { AdminNotifButton } from './AdminNotifButton.tsx';
 import { useBillingStore } from './useBillingStore.ts';
 import { GuideTour } from '../GuideTour.tsx';
 import { adminTourSteps } from '../../data/tourSteps.ts';
@@ -367,6 +368,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
 
           {/* Right Quick Action Buttons */}
           <nav aria-label="Navigasi Admin" className="flex flex-wrap items-center gap-2">
+            {useSpreadsheetAuth && <AdminNotifButton />}
             <button data-tour="billing-settings"
               type="button"
               onClick={() => setShowBillingModal(true)}

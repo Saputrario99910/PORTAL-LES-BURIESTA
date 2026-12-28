@@ -153,19 +153,24 @@ function ensureMonthlyBills() {
   var rule = feeSheet && readRule(feeSheet);
   if (!rule || !rule.auto) return;
   var students = syncStudents(); // di luar kunci: fungsi ini mengunci sendiri
+  var events = [];
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
     var billSheet = getLogSheet("Data Tagihan", BILL_HEADER);
     var proofs = proofKeys();
     var month = Utilities.formatDate(new Date(), "Asia/Jakarta", "yyyy-MM");
-    upsertBills(billSheet, planMonthlyBills(rule, students, readBills(billSheet), month, function (s, b) {
+    var before = readBills(billSheet);
+    var changed = planMonthlyBills(rule, students, before, month, function (s, b) {
       return proofs[s.token + "|" + nameKey(b.billing_month) + "|" + Number(b.amount)] === true;
-    }));
+    });
+    upsertBills(billSheet, changed);
+    events = billEvents(before, changed);
     cache.put("billsync", "1", 600);
   } finally {
     lock.releaseLock();
   }
+  notifyParents(events); // di luar kunci: mengirim bisa memakan waktu
 }
 
 // Tagihan milik satu anak untuk web wali. "menunggu" di admin berarti belum dibayar.
@@ -216,13 +221,17 @@ function parentAttendance(student) {
 
 function handleBillingAction(action, data) {
   if (action === "get_billing") ensureMonthlyBills();
+  var events = [];
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
     var billSheet = getLogSheet("Data Tagihan", BILL_HEADER);
     var feeSheet = getLogSheet("Tarif SPP", FEE_HEADER);
     if (action === "save_billing") {
-      if (Array.isArray(data.bills)) upsertBills(billSheet, data.bills);
+      if (Array.isArray(data.bills)) {
+        events = billEvents(readBills(billSheet), data.bills.filter(Boolean));
+        upsertBills(billSheet, data.bills);
+      }
       if (data.rule) {
         writeRule(feeSheet, data.rule);
         CacheService.getScriptCache().remove("billsync"); // tarif baru langsung dipakai
@@ -232,5 +241,6 @@ function handleBillingAction(action, data) {
     return { status: "success", bills: readBills(billSheet), rule: readRule(feeSheet) };
   } finally {
     lock.releaseLock();
+    notifyParents(events);
   }
 }

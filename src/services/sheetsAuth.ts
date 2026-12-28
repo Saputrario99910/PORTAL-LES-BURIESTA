@@ -82,6 +82,18 @@ export async function saveBilling(data: { bills?: AdminPaymentVerification[]; ru
   await callSheet('save_billing', data);
 }
 
+/** Langganan notifikasi HP; peran admin ikut membawa password admin */
+export async function pushRequest(
+  action: 'push_key' | 'subscribe_push' | 'unsubscribe_push',
+  data: { role?: 'wali' | 'admin'; token?: string; subscription?: PushSubscriptionJSON; endpoint?: string }
+): Promise<{ public_key?: string }> {
+  return callSheet(action, {
+    ...data,
+    access_key: data.token ? accessKeyFor(data.token) : undefined,
+    admin_password: data.role === 'admin' ? getAdminPassword() : undefined,
+  });
+}
+
 /** Melempar Error jika password ditolak */
 export async function adminLogin(password: string): Promise<void> {
   await callSheet('admin_login', { admin_password: password });

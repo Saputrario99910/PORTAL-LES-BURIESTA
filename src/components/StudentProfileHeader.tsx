@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { updateStudentPin } from '../services/apiService.ts';
 import {
-  isPushNotificationSupported,
+  isPushActive,
   subscribeUserToPush,
   unsubscribeUserFromPush,
 } from '../lib/pushNotification.ts';
@@ -47,38 +47,23 @@ export const StudentProfileHeader: React.FC<StudentProfileHeaderProps> = ({
   const [pinError, setPinError] = useState<string>('');
   const [pinSuccess, setPinSuccess] = useState<string>('');
   const [isSubmittingPin, setIsSubmittingPin] = useState<boolean>(false);
-  const [isPushSubscribed, setIsPushSubscribed] = useState<boolean>(() => {
-    return typeof window !== 'undefined' && localStorage.getItem('rbe_push_subscribed') === 'true';
-  });
+  const [isPushSubscribed, setIsPushSubscribed] = useState<boolean>(false);
   const [isSubscribingPush, setIsSubscribingPush] = useState<boolean>(false);
+  React.useEffect(() => {
+    setIsPushSubscribed(isPushActive('wali', student.token));
+  }, [student.token]);
   React.useEffect(() => {
     if (openPinSignal) setShowPinModal(true);
   }, [openPinSignal]);
 
   const handleTogglePushNotification = async () => {
-    if (!isPushNotificationSupported()) {
-      alert('Perangkat atau browser ini tidak mendukung Web Push Notification.');
-      return;
-    }
     setIsSubscribingPush(true);
     try {
-      if (isPushSubscribed) {
-        const res = await unsubscribeUserFromPush();
-        if (res.success) {
-          setIsPushSubscribed(false);
-          alert(res.message);
-        } else {
-          alert(res.message);
-        }
-      } else {
-        const res = await subscribeUserToPush(student.id);
-        if (res.success) {
-          setIsPushSubscribed(true);
-          alert(res.message);
-        } else {
-          alert(res.message);
-        }
-      }
+      const res = await (isPushSubscribed
+        ? unsubscribeUserFromPush('wali', student.token)
+        : subscribeUserToPush('wali', student.token));
+      if (res.success) setIsPushSubscribed(!isPushSubscribed);
+      alert(res.message);
     } finally {
       setIsSubscribingPush(false);
     }
@@ -269,7 +254,7 @@ export const StudentProfileHeader: React.FC<StudentProfileHeaderProps> = ({
                   ? 'bg-emerald-700 text-white border-emerald-800 shadow-xs'
                   : 'bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-300'
               }`}
-              title="Terima pemberitahuan langsung di HP saat galeri atau nilai baru diunggah"
+              title="Terima pemberitahuan langsung di HP saat ada tagihan baru atau pembayaran diterima"
             >
               {isSubscribingPush ? (
                 <Loader2 className="w-4 h-4 animate-spin text-slate-500" />
