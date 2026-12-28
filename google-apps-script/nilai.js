@@ -232,7 +232,42 @@ function scoreRows(sheet, className) {
   return found;
 }
 
+var NOTE_HEADER = ["Nama Siswa", "Unit", "Catatan Guru", "Diperbarui"];
+
+// Catatan guru per siswa per unit: { namaKecil: { unit: catatan } }
+function readNotes() {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Catatan Nilai");
+  var notes = {};
+  (sheet ? sheet.getDataRange().getDisplayValues().slice(1) : []).forEach(function (r) {
+    var key = nameKey(r[0]);
+    (notes[key] = notes[key] || {})[r[1]] = r[2];
+  });
+  return notes;
+}
+
+function saveNote(data) {
+  var name = cleanCell(data.name);
+  var unit = Number(data.unit);
+  if (!name || !(unit >= 1 && unit <= 99)) return { status: "error", message: "Nama siswa dan unit wajib diisi." };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var sheet = getLogSheet("Catatan Nilai", NOTE_HEADER);
+    var rows = sheet.getDataRange().getDisplayValues();
+    var at = rows.length + 1;
+    for (var i = 1; i < rows.length; i++) {
+      if (nameKey(rows[i][0]) === nameKey(name) && Number(rows[i][1]) === unit) { at = i + 1; break; }
+    }
+    sheet.getRange(at, 1, 1, 4).setNumberFormat("@").setValues([[name, String(unit), cleanCell(data.note),
+      Utilities.formatDate(new Date(), "Asia/Jakarta", "dd/MM/yyyy HH:mm")]]);
+    return { status: "success" };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 function handleScoreAction(action, data) {
+  if (action === "save_note") return saveNote(data);
   var ss = SpreadsheetApp.openById(clientSheetId());
   var className = String(data.class_name || "");
   var sheet = ss.getSheetByName("SCORE SISWA");
@@ -244,11 +279,12 @@ function handleScoreAction(action, data) {
 
   if (action === "get_scores") {
     var merged = mergeScores(ss).result;
+    var notes = readNotes();
     var students = readBlocks(ss, "DAFTAR KELAS")
       .filter(function (s) { return s.class_name === className; })
       .map(function (s) {
         var item = merged[nameKey(s.name)];
-        return { name: s.name, scores: item ? item.scores : {}, missing: !rows[nameKey(s.name)] };
+        return { name: s.name, scores: item ? item.scores : {}, notes: notes[nameKey(s.name)] || {}, missing: !rows[nameKey(s.name)] };
       });
     var units = {};
     Object.keys(columns).forEach(function (u) { units[u] = true; });

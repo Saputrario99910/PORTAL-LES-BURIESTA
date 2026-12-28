@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
-import { fetchClassScores, ClassScores } from '../../services/sheetsAuth.ts';
+import { fetchClassScores, saveScoreNote, ClassScores } from '../../services/sheetsAuth.ts';
 
 interface Props {
   classNames: string[];
@@ -64,6 +64,72 @@ const Chart: React.FC<{ units: number[]; scores: Record<number, number>; min: nu
         </g>
       ))}
     </svg>
+  );
+};
+
+/** Catatan guru untuk satu unit; wali melihatnya di bawah grafik nilai */
+const NoteBox: React.FC<{ name: string; units: number[]; saved: Record<number, string> }> = ({ name, units, saved }) => {
+  const [unit, setUnit] = useState(units[units.length - 1]);
+  const [notes, setNotes] = useState<Record<number, string>>(saved);
+  const [stored, setStored] = useState<Record<number, string>>(saved);
+  const [state, setState] = useState<'' | 'saving' | 'saved' | 'error'>('');
+  const text = notes[unit] || '';
+  const changed = text !== (stored[unit] || '');
+
+  const save = async () => {
+    setState('saving');
+    try {
+      await saveScoreNote(name, unit, text);
+      setStored((prev) => ({ ...prev, [unit]: text }));
+      setState('saved');
+    } catch {
+      setState('error');
+    }
+  };
+
+  return (
+    <div className="mt-2 space-y-1.5">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-black text-slate-700">Catatan untuk wali</span>
+        <select
+          aria-label={`Unit catatan ${name}`}
+          value={unit}
+          onChange={(e) => {
+            setUnit(Number(e.target.value));
+            setState('');
+          }}
+          className="rounded-lg border border-slate-300 px-1.5 py-1 text-xs font-bold"
+        >
+          {units.map((u) => (
+            <option key={u} value={u}>
+              Unit {u}
+              {stored[u] ? ' ✓' : ''}
+            </option>
+          ))}
+        </select>
+      </div>
+      <textarea
+        aria-label={`Catatan ${name}`}
+        rows={3}
+        maxLength={300}
+        placeholder="Misal: Pelafalan sudah bagus, perlu latihan menulis."
+        value={text}
+        onChange={(e) => {
+          setNotes((prev) => ({ ...prev, [unit]: e.target.value }));
+          setState('');
+        }}
+        className="w-full rounded-xl border border-slate-300 p-2 text-sm"
+      />
+      <button
+        type="button"
+        onClick={save}
+        disabled={!changed || state === 'saving'}
+        className="w-full py-2 rounded-xl bg-blue-900 text-white text-xs font-black disabled:opacity-40"
+      >
+        {state === 'saving' ? 'Mengirim...' : !changed && state === 'saved' ? 'Terkirim ke halaman wali ✓' : 'Kirim ke Wali'}
+      </button>
+      {state === 'error' && <p className="text-xs font-bold text-rose-700">Belum terkirim. Periksa internet, lalu coba lagi.</p>}
+    </div>
   );
 };
 
@@ -141,6 +207,12 @@ export const ScoreChartModal: React.FC<Props> = ({ classNames, initialClass, onC
                         )}
                       </p>
                       <Chart units={units} scores={s.scores} min={min} name={s.name} />
+                      <NoteBox
+                        key={`${className}-${s.name}`}
+                        name={s.name}
+                        units={units.filter((u) => s.scores[u] !== undefined)}
+                        saved={s.notes || {}}
+                      />
                     </>
                   )}
                 </div>

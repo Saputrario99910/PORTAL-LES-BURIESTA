@@ -28,7 +28,7 @@ async function callSheet(action: string, data: Record<string, unknown>) {
     body: JSON.stringify({
       action,
       secret: googleSheetsWebhookSecret,
-      data: ['add_material', 'upload_photo', 'list_students', 'get_scores', 'save_scores', 'get_billing', 'save_billing'].includes(action)
+      data: ['add_material', 'upload_photo', 'list_students', 'get_scores', 'save_scores', 'get_billing', 'save_billing', 'save_note', 'get_attendance', 'set_attendance'].includes(action)
         ? { ...data, admin_password: getAdminPassword() }
         : data,
     }),
@@ -42,7 +42,24 @@ async function callSheet(action: string, data: Record<string, unknown>) {
 
 export interface ClassScores {
   units: number[];
-  students: { name: string; missing: boolean; scores: Record<number, number> }[];
+  students: { name: string; missing: boolean; scores: Record<number, number>; notes?: Record<number, string> }[];
+}
+
+export async function saveScoreNote(name: string, unit: number, note: string): Promise<void> {
+  await callSheet('save_note', { name, unit, note });
+}
+
+export interface ClassAttendance {
+  today: Record<string, 'Hadir' | 'Izin'>; // kunci: nama huruf kecil
+  totals: Record<string, { Hadir: number; Izin: number }>;
+}
+
+export async function fetchAttendance(className: string, date: string): Promise<ClassAttendance> {
+  return callSheet('get_attendance', { class_name: className, date });
+}
+
+export async function setAttendance(data: { class_name: string; date: string; name: string; status: 'Hadir' | 'Izin'; topic: string }): Promise<void> {
+  await callSheet('set_attendance', data);
 }
 
 export async function fetchClassScores(className: string): Promise<ClassScores> {
@@ -109,7 +126,7 @@ export async function fetchNames(): Promise<Student[]> {
 export async function fetchMyProfile(token: string): Promise<{ student: Student; results: UnitExamResult[] }> {
   const data = await callSheet('my_profile', { token, access_key: accessKeyFor(token) });
   const student = toStudent(data.student);
-  const results = data.scores.map((s: { unit: number; score: number }) => ({
+  const results = data.scores.map((s: { unit: number; score: number; note?: string }) => ({
     id: `${token}-${s.unit}`,
     student_id: student.id,
     book_name: student.class_name,
@@ -119,7 +136,7 @@ export async function fetchMyProfile(token: string): Promise<{ student: Student;
     max_score: 100,
     date: '',
     strengths: '',
-    teacher_feedback: '',
+    teacher_feedback: s.note || '',
   }));
   return { student, results };
 }

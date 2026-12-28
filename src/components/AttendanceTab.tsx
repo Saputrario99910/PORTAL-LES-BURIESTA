@@ -64,8 +64,8 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({ records }) => {
           Berikut adalah catatan absensi dan evaluasi belajar ananda langsung dari pengajar.
         </p>
 
-        {/* Kotak Statistik Hadir / Izin / Sakit / Alpa */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-3">
+        {/* Kotak Statistik Hadir / Izin */}
+        <div className="grid grid-cols-2 gap-2.5 mt-3">
           <div className="bg-white p-3 rounded-xl border-2 border-emerald-300 text-center shadow-xs">
             <span className="text-xs font-bold text-slate-700 block">Hadir</span>
             <span className="text-2xl sm:text-3xl font-black text-emerald-700">{stats.hadir}x</span>
@@ -73,14 +73,6 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({ records }) => {
           <div className="bg-white p-3 rounded-xl border-2 border-blue-300 text-center shadow-xs">
             <span className="text-xs font-bold text-slate-700 block">Izin</span>
             <span className="text-2xl sm:text-3xl font-black text-blue-700">{stats.izin}x</span>
-          </div>
-          <div className="bg-white p-3 rounded-xl border-2 border-amber-300 text-center shadow-xs">
-            <span className="text-xs font-bold text-slate-700 block">Sakit</span>
-            <span className="text-2xl sm:text-3xl font-black text-amber-700">{stats.sakit}x</span>
-          </div>
-          <div className="bg-white p-3 rounded-xl border-2 border-rose-300 text-center shadow-xs">
-            <span className="text-xs font-bold text-slate-700 block">Tanpa Kabar</span>
-            <span className="text-2xl sm:text-3xl font-black text-rose-700">{stats.alpa}x</span>
           </div>
         </div>
       </div>

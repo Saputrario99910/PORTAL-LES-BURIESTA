@@ -33,9 +33,34 @@ function readBlocks(ss, tabName) {
   return found;
 }
 
-// Kolom C-F daftar kelas: tempat lahir, tanggal lahir, alamat, No WA wali
+// Isi kolom daftar kelas dicari lewat judulnya, karena klien bisa menambah atau menggeser kolom
+function column(s, title) {
+  for (var i = 0; i < s.header.length; i++) {
+    if (title.test(String(s.header[i]).trim())) return String(s.row[i] || "").trim();
+  }
+  return "";
+}
+
+// Tempat lahir, tanggal lahir, alamat, No WA wali
 function biodata(s) {
-  return [2, 3, 4, 5].map(function (i) { return cleanCell(s.row[i]); });
+  return [/^tempat/i, /^tanggal lahir/i, /^alamat/i, /\bwa\b/i].map(function (title) { return cleanCell(column(s, title)); });
+}
+
+// SPP per anak. Nilai di luar akal (mis. nomor HP salah kolom) diabaikan
+function sppAmount(s) {
+  var amount = Number(column(s, /^spp/i).replace(/\D/g, ""));
+  return amount >= 1000 && amount <= 2000000 ? amount : 0;
+}
+
+// PIN = tanggal lahir 2 angka tanggal, bulan, tahun: "23 November 2017" -> "231117"
+function birthPin(text) {
+  var m = /^(\d{1,2})\s+([a-z]+)\s+(\d{4})$/i.exec(String(text).trim());
+  if (!m || Number(m[1]) < 1 || Number(m[1]) > 31) return "";
+  var month = ["jan", "feb", "mar", "apr", "mei", "jun", "jul", "agu", "sep", "okt", "nov", "des"]
+    .indexOf(m[2].slice(0, 3).toLowerCase()) + 1;
+  if (!month) return "";
+  var two = function (n) { return ("0" + n).slice(-2); };
+  return two(m[1]) + two(month) + two(m[3]);
 }
 
 function randomFrom(alphabet, length) {
@@ -47,7 +72,8 @@ function randomFrom(alphabet, length) {
 
 /**
  * Menambahkan siswa baru dari spreadsheet klien (kode + PIN acak) dan memperbarui kelas/jadwal.
- * Tidak pernah menghapus baris atau mengganti PIN. Mengembalikan daftar siswa yang aktif.
+ * Tidak pernah menghapus baris.
+ * PIN mengikuti tanggal lahir, kecuali sudah diganti wali. Mengembalikan daftar siswa yang aktif.
  */
 function syncStudents() {
   var lock = LockService.getScriptLock();
@@ -72,13 +98,16 @@ function syncStudents() {
 
       var index = byName[key];
       var code, row;
+      var pin = birthPin(column(s, /^tanggal lahir/i));
       if (index === undefined) {
         do { code = "SN" + randomFrom("23456789ABCDEFGHJKLMNPQRSTUVWXYZ", 4); } while (usedCodes[code]);
         usedCodes[code] = true;
-        row = [code, code, s.name, s.name.split(" ")[0], s.class_name, randomFrom("0123456789", 6), "", s.schedule, ""].concat(biodata(s));
+        row = [code, code, s.name, s.name.split(" ")[0], s.class_name, pin || randomFrom("0123456789", 6), "", s.schedule, ""].concat(biodata(s));
         added.push(row);
       } else {
         row = rows[index];
+        // PIN yang sudah diganti sendiri oleh wali (kolom N) tidak ditimpa
+        if (pin && !row[13] && normalizePin(row[5]) !== pin) sheet.getRange(index + 1, 6).setNumberFormat("@").setValue(pin);
         if (row[4] !== s.class_name) sheet.getRange(index + 1, 5).setValue(cleanCell(s.class_name));
         if (row[7] !== s.schedule) sheet.getRange(index + 1, 8).setValue(cleanCell(s.schedule));
         var bio = biodata(s);
@@ -89,7 +118,8 @@ function syncStudents() {
       active.push({
         id: row[0] || row[1], token: row[1].trim(), name: s.name, nickname: row[3],
         class_level: s.class_name, teacher_whatsapp: row[6], schedule: s.schedule, teacher_name: row[8],
-        parent_whatsapp: String(s.row[5] || "") // untuk tombol kirim tagihan (admin saja)
+        parent_whatsapp: column(s, /\bwa\b/i), // untuk tombol kirim tagihan (admin saja)
+        spp: sppAmount(s)
       });
     });
 
@@ -144,10 +174,11 @@ function clientProfile(row) {
   profile.details = { birth_place: bio[0], birth_date: bio[1], address: bio[2], parent_whatsapp: bio[3] };
 
   var merged = mergeScores(ss).result[key];
+  var notes = readNotes()[key] || {};
   var scores = Object.keys(merged ? merged.scores : {})
     .map(Number)
     .sort(function (a, b) { return a - b; })
-    .map(function (unit) { return { unit: unit, score: merged.scores[unit] }; });
+    .map(function (unit) { return { unit: unit, score: merged.scores[unit], note: notes[unit] || "" }; });
   return { student: profile, scores: scores };
 }
 

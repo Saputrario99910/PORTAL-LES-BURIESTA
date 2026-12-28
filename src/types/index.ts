@@ -29,6 +29,7 @@ export interface Student {
   avatar_url: string;
   pin_changed?: boolean;
   parent_whatsapp?: string; // hanya terisi di daftar siswa admin
+  spp?: number; // hanya terisi di daftar siswa admin
   details?: { birth_place: string; birth_date: string; address: string; parent_whatsapp: string };
 }
 

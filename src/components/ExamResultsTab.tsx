@@ -6,7 +6,6 @@ import {
   BarChart3,
   Calendar,
   Sparkles,
-  CheckCircle2,
   BookOpen,
   ArrowUpRight,
   Info,
@@ -102,7 +101,7 @@ export const ExamResultsTab: React.FC<ExamResultsTabProps> = ({ results, student
             <div>
               <h4 className="text-lg font-black text-slate-900">Grafik Tren Nilai Ujian</h4>
               <p className="text-xs sm:text-sm text-slate-500 font-medium">
-                Sentuh titik pada grafik untuk melihat rincian evaluasi guru
+                Sentuh titik pada grafik untuk membaca catatan guru tiap unit
               </p>
             </div>
           </div>
@@ -266,10 +265,6 @@ export const ExamResultsTab: React.FC<ExamResultsTabProps> = ({ results, student
             <span className="w-3 h-3 rounded-full bg-blue-600 inline-block" />
             <span className="font-semibold">Titik Nilai Unit Test (Skor 0 - 100)</span>
           </div>
-          <div className="flex items-center gap-1.5 font-bold text-blue-900">
-            <Sparkles className="w-4 h-4 text-amber-500" />
-            <span>Tren Positif: Mengalami peningkatan bertahap dari Unit 1 ke Unit 6</span>
-          </div>
         </div>
       </div>
 
@@ -305,29 +300,15 @@ export const ExamResultsTab: React.FC<ExamResultsTabProps> = ({ results, student
             </div>
           </div>
 
-          {(selectedExam.strengths || selectedExam.teacher_feedback) && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="bg-emerald-50 rounded-2xl p-4 border border-emerald-200 space-y-1.5">
-              <div className="flex items-center gap-2 text-emerald-900 font-extrabold text-sm">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                <span>Penguasaan Materi & Kelebihan:</span>
-              </div>
-              <p className="text-sm text-emerald-950 font-medium leading-relaxed">
-                {selectedExam.strengths}
-              </p>
+          <div className="bg-amber-50 rounded-2xl p-4 border border-amber-200 space-y-1.5">
+            <div className="flex items-center gap-2 text-amber-900 font-extrabold text-sm">
+              <Sparkles className="w-4 h-4 text-amber-600" />
+              <span>Catatan Guru:</span>
             </div>
-
-            <div className="bg-amber-50 rounded-2xl p-4 border border-amber-200 space-y-1.5">
-              <div className="flex items-center gap-2 text-amber-900 font-extrabold text-sm">
-                <Sparkles className="w-4 h-4 text-amber-600" />
-                <span>Catatan & Rekomendasi Guru:</span>
-              </div>
-              <p className="text-sm text-amber-950 font-medium leading-relaxed">
-                {selectedExam.teacher_feedback}
-              </p>
-            </div>
+            <p className="text-base text-amber-950 font-medium leading-relaxed whitespace-pre-line">
+              {selectedExam.teacher_feedback || 'Belum ada catatan untuk unit ini.'}
+            </p>
           </div>
-          )}
         </div>
       )}
 

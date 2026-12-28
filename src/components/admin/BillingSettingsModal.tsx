@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { RecurringBillingRule, AdminStudentOption } from '../../data/adminMockData.ts';
+import { RecurringBillingRule, AdminStudentOption, AdminPaymentVerification } from '../../data/adminMockData.ts';
 import { InvoiceLineItem, InvoiceItemKind } from '../../types/index.ts';
 import { RecurringFeeForm } from './RecurringFeeForm.tsx';
 import { X, Calendar, Settings, DollarSign, Users, AlertCircle, Check, Plus, Trash2, Receipt } from 'lucide-react';
@@ -7,6 +7,7 @@ import { X, Calendar, Settings, DollarSign, Users, AlertCircle, Check, Plus, Tra
 interface BillingSettingsModalProps {
   rules: RecurringBillingRule[];
   students: AdminStudentOption[];
+  payments: AdminPaymentVerification[];
   onClose: () => void;
   onSaveRule: (updatedRule: RecurringBillingRule) => void;
   onCreateCustomBill: (billData: {
@@ -23,6 +24,7 @@ interface BillingSettingsModalProps {
 export const BillingSettingsModal: React.FC<BillingSettingsModalProps> = ({
   rules,
   students,
+  payments,
   onClose,
   onSaveRule,
   onCreateCustomBill,
@@ -42,8 +44,6 @@ export const BillingSettingsModal: React.FC<BillingSettingsModalProps> = ({
     }
   );
 
-  const classNames = [...new Set(students.map((s) => s.class_level))];
-
 
   // State untuk form Tagihan Khusus / Invoice Dinamis (Line Items)
   const [customTitle, setCustomTitle] = useState<string>('SPP Reguler');
@@ -59,7 +59,9 @@ export const BillingSettingsModal: React.FC<BillingSettingsModalProps> = ({
   const addPresetSpp = () => {
     // Untuk satu siswa, nominal diambil dari SPP kelasnya
     const target = students.find((s) => s.id === targetStudentId);
-    const price = (target && currentRule.class_amounts?.[target.class_level]) || 0;
+    const price = target
+      ? currentRule.student_amounts?.[target.id] ?? (target.spp || currentRule.class_amounts?.[target.class_level] || 0)
+      : 0;
     const newItem: InvoiceLineItem = {
       id: `item_${Date.now()}_spp`,
       kind: 'spp',
@@ -212,7 +214,7 @@ export const BillingSettingsModal: React.FC<BillingSettingsModalProps> = ({
         <div className="p-6 overflow-y-auto space-y-6">
           {activeTab === 'recurring' ? (
             <form onSubmit={handleSaveRecurringRule}>
-              <RecurringFeeForm rule={currentRule} classNames={classNames} onChange={setCurrentRule} />
+              <RecurringFeeForm rule={currentRule} students={students} payments={payments} onChange={setCurrentRule} />
             </form>
           ) : (
             /* TAB 2: Tagihan Khusus & Dynamic Invoice (Line Items) */

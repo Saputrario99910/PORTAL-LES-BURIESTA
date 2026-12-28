@@ -34,6 +34,7 @@ export interface AdminStudentOption {
   name: string;
   class_name?: string;
   class_level: string;
+  spp?: number; // dari kolom SPP spreadsheet
 }
 
 // 10 Siswa Indonesia dengan Status Pembayaran Menunggu Verifikasi & Contoh Cicilan
@@ -46,6 +47,7 @@ export interface RecurringBillingRule {
   billing_type: 'bulanan' | 'per_pertemuan' | 'lainnya';
   default_amount: number;
   class_amounts?: Record<string, number>; // SPP per kelas
+  student_amounts?: Record<string, number>; // SPP per anak yang diubah di web
   due_day_of_month: number;
   active: boolean;
   auto?: boolean; // tagihan bulanan dibuat sendiri oleh server
@@ -57,6 +59,7 @@ export interface ExtraFee {
   name: string;
   amount: number;
   class_name: string; // '' = semua kelas
+  student_id?: string; // diisi jika hanya untuk satu anak
   start: string; // yyyy-MM
   months: number; // 0 = terus-menerus
 }

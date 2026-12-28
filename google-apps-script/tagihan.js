@@ -39,9 +39,10 @@ function writeRule(sheet, rule) {
   sheet.getRange(2, 4).setValue(JSON.stringify({
     id: String(rule.id), title: String(rule.title), billing_type: String(rule.billing_type),
     default_amount: Number(rule.default_amount) || 0, due_day_of_month: Number(rule.due_day_of_month) || 10, active: true, auto: rule.auto === true,
+    student_amounts: rule.student_amounts || {},
     extras: (rule.extras || []).map(function (e) {
       return { id: String(e.id), name: String(e.name).slice(0, 80), amount: Number(e.amount) || 0,
-        class_name: String(e.class_name || ""), start: String(e.start), months: Number(e.months) || 0 };
+        class_name: String(e.class_name || ""), student_id: String(e.student_id || ""), start: String(e.start), months: Number(e.months) || 0 };
     })
   }));
 }
@@ -72,17 +73,24 @@ function upsertBills(sheet, bills) {
 var MONTH_NAMES = ["Januari", "Februari", "Maret", "April", "Mei", "Juni",
   "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
 
-// Komponen tagihan satu kelas pada bulan "yyyy-MM": SPP + biaya tambahan yang masih berlaku
-function monthlyItems(rule, className, month) {
+// SPP satu anak: yang diubah di web, lalu kolom SPP spreadsheet, lalu nominal kelas
+function sppFor(rule, student) {
+  var own = (rule.student_amounts || {})[student.id];
+  return Number(own !== undefined ? own : student.spp || (rule.class_amounts || {})[student.class_level]) || 0;
+}
+
+// Komponen tagihan satu anak pada bulan "yyyy-MM": SPP + biaya tambahan yang masih berlaku
+function monthlyItems(rule, student, month) {
   var count = function (ym) { var p = String(ym).split("-"); return Number(p[0]) * 12 + Number(p[1]); };
   var items = [];
   var add = function (id, kind, description, price) {
     if (price > 0) items.push({ id: id, kind: kind, description: description, quantity: 1, unit_price: price, line_total: price });
   };
-  add("spp", "spp", "SPP", Number((rule.class_amounts || {})[className]) || 0);
+  add("spp", "spp", "SPP", sppFor(rule, student));
   (rule.extras || []).forEach(function (e) {
     var passed = count(month) - count(e.start);
-    if ((!e.class_name || e.class_name === className) && passed >= 0 && (!e.months || passed < e.months)) {
+    var mine = e.student_id ? e.student_id === student.id : !e.class_name || e.class_name === student.class_level;
+    if (mine && passed >= 0 && (!e.months || passed < e.months)) {
       add(e.id, "lainnya", e.name, Number(e.amount) || 0);
     }
   });
@@ -98,7 +106,7 @@ function planMonthlyBills(rule, students, bills, month, hasProof) {
   var period = MONTH_NAMES[Number(parts[1]) - 1] + " " + parts[0];
   var changed = [];
   students.forEach(function (s) {
-    var items = monthlyItems(rule, s.class_level, month);
+    var items = monthlyItems(rule, s, month);
     var total = items.reduce(function (sum, i) { return sum + i.line_total; }, 0);
     var id = "auto_" + month.replace("-", "") + "_" + String(s.id).replace(/[^\w-]/g, "");
     var old = bills.filter(function (b) { return b.id === id; })[0];

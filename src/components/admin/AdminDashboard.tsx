@@ -7,7 +7,6 @@ import { getTeachingClasses, TeachingClass } from '../../data/teachingClassesDat
 import { InvoiceLineItem } from '../../types/index.ts';
 import { ProofModal } from './ProofModal.tsx';
 import { UploadGalleryModal } from './UploadGalleryModal.tsx';
-import { AttendanceModal } from './AttendanceModal.tsx';
 import { ClassSessionModal } from './ClassSessionModal.tsx';
 import { BillingSettingsModal } from './BillingSettingsModal.tsx';
 import { PartialPaymentModal } from './PartialPaymentModal.tsx';
@@ -16,6 +15,7 @@ import { ScoreEntryModal } from './ScoreEntryModal.tsx';
 import { ScoreChartModal } from './ScoreChartModal.tsx';
 import { LearningPlanModal } from '../tutor/LearningPlanModal.tsx';
 import { getCachedStudents, useSpreadsheetAuth } from '../../services/sheetsAuth.ts';
+import { billMessage } from './billMessage.ts';
 import { useBillingStore } from './useBillingStore.ts';
 import { GuideTour } from '../GuideTour.tsx';
 import { adminTourSteps } from '../../data/tourSteps.ts';
@@ -61,7 +61,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
   const [selectedPartialPayment, setSelectedPartialPayment] = useState<AdminPaymentVerification | null>(null);
   const [showBillingModal, setShowBillingModal] = useState<boolean>(false);
   const [showUploadModal, setShowUploadModal] = useState<boolean>(false);
-  const [showAttendanceModal, setShowAttendanceModal] = useState<boolean>(false);
   
   // Modal Khusus Sesi Mengajar & Penilaian Per Kelas
   const [selectedTeachingClass, setSelectedTeachingClass] = useState<TeachingClass | null>(null);
@@ -76,6 +75,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
     name: s.name,
     class_name: s.class_name,
     class_level: s.class_level,
+    spp: s.spp,
   }));
 
   const formatRupiah = (amount: number) => {
@@ -274,19 +274,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
     );
     const digits = (student?.parent_whatsapp || '').replace(/\D/g, '');
     const phone = digits.replace(/^0/, '62').replace(/^8/, '628');
-    const remaining = item.remaining_amount !== undefined ? item.remaining_amount : item.amount;
     const origin = import.meta.env.VITE_PARENT_URL || window.location.origin;
-    const message = [
-      'Halo Ayah/Bunda, berikut tagihan les Speak Now English Course.',
-      '',
-      `Nama: ${item.student_name}`,
-      `Tagihan: ${item.billing_title || 'SPP Bulanan'} (${item.billing_month})`,
-      `Jumlah: ${formatRupiah(remaining)}`,
-      item.upload_date?.startsWith('Jatuh tempo') ? item.upload_date : '',
-      '',
-      student ? `Portal wali: ${origin}/?token=${student.token}` : '',
-      'Terima kasih.',
-    ].filter((line, i, all) => line || all[i - 1]).join('\n');
+    const message = billMessage(item, payments, student ? `${origin}/?token=${student.token}` : '');
     if (!phone) showToast(`Nomor WA wali ${item.student_name} belum ada, pilih kontaknya di WhatsApp.`);
     window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`, '_blank');
   };
@@ -929,10 +918,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
         <ClassSessionModal
           teachingClass={selectedTeachingClass}
           onClose={() => setSelectedTeachingClass(null)}
-          onSuccess={(msg) => {
-            setSelectedTeachingClass(null);
-            showToast(msg);
-          }}
         />
       )}
 
@@ -961,6 +946,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
       {showBillingModal && (
         <BillingSettingsModal
           rules={billingRules}
+          payments={payments}
           students={adminStudentOptions}
           onClose={() => setShowBillingModal(false)}
           onSaveRule={handleSaveBillingRule}
