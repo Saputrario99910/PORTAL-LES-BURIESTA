@@ -30,6 +30,7 @@ function readRule(sheet) {
 }
 
 function writeRule(sheet, rule) {
+  var start = rule.start || (readRule(sheet) || {}).start || ""; // bulan pertama tagihan otomatis, "yyyy-MM"
   var amounts = rule.class_amounts || {};
   var rows = Object.keys(amounts).map(function (name) {
     return [cleanCell(name), Number(amounts[name]) || 0];
@@ -38,7 +39,7 @@ function writeRule(sheet, rule) {
   if (rows.length) sheet.getRange(2, 1, rows.length, 2).setValues(rows);
   sheet.getRange(2, 4).setValue(JSON.stringify({
     id: String(rule.id), title: String(rule.title), billing_type: String(rule.billing_type),
-    default_amount: Number(rule.default_amount) || 0, due_day_of_month: Number(rule.due_day_of_month) || 10, active: true, auto: rule.auto === true,
+    default_amount: Number(rule.default_amount) || 0, due_day_of_month: Number(rule.due_day_of_month) || 10, active: true, auto: rule.auto === true, start: String(start),
     student_amounts: rule.student_amounts || {},
     extras: (rule.extras || []).map(function (e) {
       return { id: String(e.id), name: String(e.name).slice(0, 80), amount: Number(e.amount) || 0,
@@ -142,6 +143,26 @@ function proofKeys() {
   return keys;
 }
 
+// Sekali saja: tagihan SPP otomatis dinyalakan, mulai Januari 2027. Sesudah itu admin yang mengatur.
+function startAutoBillingOnce() {
+  var props = PropertiesService.getScriptProperties();
+  if (props.getProperty("AUTO_BILLING_STARTED")) return;
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var sheet = getLogSheet("Tarif SPP", FEE_HEADER);
+    var rule = readRule(sheet) || { id: "rec_spp", title: "SPP Bulanan", billing_type: "bulanan", default_amount: 0, due_day_of_month: 10 };
+    if (!rule.auto) {
+      rule.auto = true;
+      rule.start = "2027-01";
+      writeRule(sheet, rule);
+    }
+    props.setProperty("AUTO_BILLING_STARTED", "1");
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 /**
  * Dipanggil saat admin atau wali membuka web: tagihan bulan ini muncul sendiri, mengikuti
  * daftar siswa dan tarif terbaru. Paling sering sekali per 10 menit.
@@ -149,10 +170,15 @@ function proofKeys() {
 function ensureMonthlyBills() {
   var cache = CacheService.getScriptCache();
   if (cache.get("billsync")) return;
+  startAutoBillingOnce();
   var feeSheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Tarif SPP");
   var rule = feeSheet && readRule(feeSheet);
   if (!rule || !rule.auto) return;
   var students = syncStudents(); // di luar kunci: fungsi ini mengunci sendiri
+  if (rule.start && Utilities.formatDate(new Date(), "Asia/Jakarta", "yyyy-MM") < rule.start) {
+    cache.put("billsync", "1", 600);
+    return;
+  }
   var events = [];
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);

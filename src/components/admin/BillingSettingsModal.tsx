@@ -50,7 +50,9 @@ export const BillingSettingsModal: React.FC<BillingSettingsModalProps> = ({
   const [customType, setCustomType] = useState<'bulanan' | 'per_pertemuan' | 'lainnya'>('bulanan');
   const [customMonth, setCustomMonth] = useState<string>(thisMonth);
   const [customDueDate, setCustomDueDate] = useState<string>(`10 ${thisMonth}`);
-  const [targetStudentId, setTargetStudentId] = useState<'all' | string>('all');
+  const [targetStudentId, setTargetStudentId] = useState<'all' | string>('all'); // 'all', 'class:<nama>', atau ID siswa
+  const [targetClass, setTargetClass] = useState<string>('');
+  const classNames: string[] = Array.from(new Set(students.map((s) => s.class_level)));
 
   const [lineItems, setLineItems] = useState<InvoiceLineItem[]>([]);
 
@@ -269,22 +271,46 @@ export const BillingSettingsModal: React.FC<BillingSettingsModalProps> = ({
                   />
                 </div>
 
-                <div className="sm:col-span-2">
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Target Siswa
+                <div className="sm:col-span-2 grid gap-3 sm:grid-cols-2">
+                  <label className="block text-xs font-bold text-slate-700">
+                    1. Pilih Kelas
+                    <select
+                      value={targetClass}
+                      onChange={(e) => {
+                        setTargetClass(e.target.value);
+                        setTargetStudentId(e.target.value ? `class:${e.target.value}` : 'all');
+                      }}
+                      className="mt-1 w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:border-blue-900 outline-hidden bg-white"
+                    >
+                      <option value="">📢 SEMUA kelas ({students.length} siswa)</option>
+                      {classNames.map((name) => (
+                        <option key={name} value={name}>
+                          {name}
+                        </option>
+                      ))}
+                    </select>
                   </label>
-                  <select
-                    value={targetStudentId}
-                    onChange={(e) => setTargetStudentId(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:border-blue-900 outline-hidden bg-white"
-                  >
-                    <option value="all">📢 Tagihkan ke SEMUA Siswa ({students.length} Siswa)</option>
-                    {students.map((std) => (
-                      <option key={std.id} value={std.id}>
-                        👤 {std.name} ({std.class_level})
-                      </option>
-                    ))}
-                  </select>
+                  {targetClass && (
+                    <label className="block text-xs font-bold text-slate-700">
+                      2. Pilih Siswa
+                      <select
+                        value={targetStudentId}
+                        onChange={(e) => setTargetStudentId(e.target.value)}
+                        className="mt-1 w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:border-blue-900 outline-hidden bg-white"
+                      >
+                        <option value={`class:${targetClass}`}>
+                          Semua siswa kelas ini ({students.filter((s) => s.class_level === targetClass).length})
+                        </option>
+                        {students
+                          .filter((s) => s.class_level === targetClass)
+                          .map((s) => (
+                            <option key={s.id} value={s.id}>
+                              👤 {s.name}
+                            </option>
+                          ))}
+                      </select>
+                    </label>
+                  )}
                 </div>
               </div>
 

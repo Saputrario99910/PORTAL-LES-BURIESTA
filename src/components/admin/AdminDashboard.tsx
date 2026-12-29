@@ -220,7 +220,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
     const targetStudents =
       billData.targetStudentId === 'all'
         ? adminStudentOptions
-        : adminStudentOptions.filter((s) => s.id === billData.targetStudentId);
+        : adminStudentOptions.filter((s) =>
+            billData.targetStudentId.startsWith('class:')
+              ? s.class_level === billData.targetStudentId.slice(6)
+              : s.id === billData.targetStudentId
+          );
 
     const newBills: AdminPaymentVerification[] = targetStudents.map((student) => ({
       id: `cust_pay_${Date.now()}_${student.id}`,

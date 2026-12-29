@@ -150,3 +150,17 @@ function notifyParents(events) {
   });
   sendPush(messages);
 }
+
+// Jalankan dari editor untuk mencari sebab notifikasi tidak muncul
+function tesNotifikasi() {
+  var rows = pushRows();
+  console.log("HP terdaftar: " + rows.length + " (" + rows.map(function (r) { return r.role; }).join(", ") + ")");
+  if (!rows.length) return;
+  var res = UrlFetchApp.fetch(PUSH_RELAY, {
+    method: "post", contentType: "application/json", muteHttpExceptions: true,
+    payload: JSON.stringify({ vapid: PUSH_CONFIG, messages: rows.map(function (r) {
+      return { subscription: r.subscription, title: "Tes notifikasi", body: "Kalau ini muncul, notifikasi sudah jalan.", url: "/" };
+    }) })
+  });
+  console.log("Jawaban server: " + res.getResponseCode() + " " + res.getContentText().replace(/https:\/\/[^"]+/g, "(alamat HP)"));
+}

@@ -141,6 +141,7 @@ export const RecurringFeeForm: React.FC<Props> = ({ rule, students, payments, on
           Tagihan otomatis tiap bulan
           <span className="block text-xs font-medium text-emerald-900">
             SPP diambil dari kolom SPP di spreadsheet. Ubah di sini hanya jika berbeda.
+            {rule.start && ` Mulai ${new Date(`${rule.start}-01T00:00:00`).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })}.`}
           </span>
         </span>
       </label>

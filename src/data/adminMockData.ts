@@ -51,6 +51,7 @@ export interface RecurringBillingRule {
   due_day_of_month: number;
   active: boolean;
   auto?: boolean; // tagihan bulanan dibuat sendiri oleh server
+  start?: string; // bulan pertama tagihan otomatis, "yyyy-MM"
   extras?: ExtraFee[];
 }
 

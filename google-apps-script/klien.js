@@ -130,10 +130,27 @@ function syncStudents() {
         return r.map(function (v) { return cleanCell(v); });
       }));
     }
+    saveSpp(sheet, active);
     return active;
   } finally {
     lock.releaseLock();
   }
+}
+
+// Salinan SPP dari file klien ke kolom O "Data Akun Siswa" (sumbernya tetap file klien)
+function saveSpp(sheet, students) {
+  var last = sheet.getLastRow();
+  if (last < 2) return;
+  var sppOf = {};
+  students.forEach(function (s) { sppOf[nameKey(s.name)] = s.spp || ""; });
+  var rows = sheet.getRange(2, 1, last - 1, 15).getDisplayValues();
+  var next = rows.map(function (r) {
+    var key = nameKey(r[2]);
+    return [sppOf.hasOwnProperty(key) ? sppOf[key] : r[14]];
+  });
+  if (next.every(function (v, i) { return String(v[0]) === rows[i][14]; })) return;
+  sheet.getRange(1, 15).setValue("SPP (Rp)").setFontWeight("bold");
+  sheet.getRange(2, 15, next.length, 1).setValues(next);
 }
 
 // Untuk layar login: hanya kode, nama, dan kelas. Tanpa data diri.
