@@ -168,7 +168,7 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
 
   const handleContactTeacher = () => {
     const text = encodeURIComponent(
-      `Halo Admin Les, saya wali dari ${selected.name}. Saya lupa 6-digit PIN untuk masuk ke Portal Belajar. Mohon bantuannya ya.`
+      `Halo Mam Riesta, saya wali dari ${selected.name}. Saya lupa 6-digit PIN untuk masuk ke Portal Belajar. Mohon bantuannya ya.`
     );
     window.open(`https://wa.me/${selected.teacher_whatsapp || ''}?text=${text}`, '_blank');
   };
@@ -369,7 +369,7 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
             className="inline-flex items-center gap-1.5 text-xs text-[#cb3a3c] hover:text-[#a82b2d] font-bold underline transition-colors"
           >
             <PhoneCall className="w-3.5 h-3.5" />
-            <span>Lupa PIN? Hubungi Admin Les (WhatsApp)</span>
+            <span>Lupa PIN? Hubungi Mam Riesta (WhatsApp)</span>
           </button>
         </div>
       </footer>

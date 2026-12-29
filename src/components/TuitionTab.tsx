@@ -262,7 +262,7 @@ export const TuitionTab: React.FC<TuitionTabProps> = ({
 
   const handleSendWhatsAppNotification = (record: TuitionRecord) => {
     const message = encodeURIComponent(
-      `Halo Admin Les, saya wali dari ${student.name} (${student.nickname}).\n\nSaya sudah melakukan pembayaran iuran les bahasa Inggris untuk periode *${record.period}* ${record.amount > 0 ? `sebesar *${formatRupiah(record.amount)}*` : ''}.\n\nMohon konfirmasi dan verifikasinya ya. Terima kasih!`
+      `Halo Mam Riesta, saya wali dari ${student.name} (${student.nickname}).\n\nSaya sudah melakukan pembayaran iuran les bahasa Inggris untuk periode *${record.period}* ${record.amount > 0 ? `sebesar *${formatRupiah(record.amount)}*` : ''}.\n\nMohon konfirmasi dan verifikasinya ya. Terima kasih!`
     );
     window.open(`https://wa.me/${student.teacher_whatsapp}?text=${message}`, '_blank');
   };

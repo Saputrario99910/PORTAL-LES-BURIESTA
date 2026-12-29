@@ -26,7 +26,7 @@ export function billMessage(item: AdminPaymentVerification, all: AdminPaymentVer
     ...blocks,
     bills.length > 1 ? `*Total yang belum dibayar: ${rupiah(bills.reduce((sum, b) => sum + remaining(b), 0))}*` : '',
     portalUrl ? `Portal wali: ${portalUrl}` : '',
-    'Terima kasih.',
+    'Terima kasih.\nMam Riesta',
   ]
     .filter(Boolean)
     .join('\n\n');

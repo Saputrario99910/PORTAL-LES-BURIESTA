@@ -117,7 +117,7 @@ function syncStudents() {
       }
       active.push({
         id: row[0] || row[1], token: row[1].trim(), name: s.name, nickname: row[3],
-        class_level: s.class_name, teacher_whatsapp: row[6], schedule: s.schedule, teacher_name: row[8],
+        class_level: s.class_name, teacher_whatsapp: ADMIN_CONTACT.teacher_whatsapp, schedule: s.schedule, teacher_name: ADMIN_CONTACT.teacher_name,
         parent_whatsapp: column(s, /\bwa\b/i), // untuk tombol kirim tagihan (admin saja)
         spp: sppAmount(s)
       });
@@ -136,6 +136,9 @@ function syncStudents() {
     lock.releaseLock();
   }
 }
+
+// Admin les: sapaan dan nomor WA untuk tombol "Hubungi Admin" di web wali
+var ADMIN_CONTACT = { teacher_name: "Mam Riesta", teacher_whatsapp: "628992924913" };
 
 // Salinan SPP dari file klien ke kolom O "Data Akun Siswa" (sumbernya tetap file klien)
 function saveSpp(sheet, students) {
@@ -156,7 +159,7 @@ function saveSpp(sheet, students) {
 // Untuk layar login: hanya kode, nama, dan kelas. Tanpa data diri.
 function listNames() {
   var cache = CacheService.getScriptCache();
-  var cached = cache.get("names");
+  var cached = cache.get("names2");
   if (cached) return JSON.parse(cached);
 
   var rows = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Data Akun Siswa").getDataRange().getDisplayValues().slice(1);
@@ -164,8 +167,9 @@ function listNames() {
   rows.forEach(function (r) { if (r[1]) codes[nameKey(r[2])] = r[1].trim(); });
   var names = readBlocks(SpreadsheetApp.openById(clientSheetId()), "DAFTAR KELAS")
     .filter(function (s) { return codes[nameKey(s.name)]; })
-    .map(function (s) { return { id: codes[nameKey(s.name)], token: codes[nameKey(s.name)], name: s.name, class_level: s.class_name }; });
-  cache.put("names", JSON.stringify(names), 300);
+    .map(function (s) { return { id: codes[nameKey(s.name)], token: codes[nameKey(s.name)], name: s.name, class_level: s.class_name,
+      teacher_name: ADMIN_CONTACT.teacher_name, teacher_whatsapp: ADMIN_CONTACT.teacher_whatsapp }; });
+  cache.put("names2", JSON.stringify(names), 300);
   return names;
 }
 
@@ -173,7 +177,7 @@ function listNames() {
 function clientProfile(row) {
   var profile = {
     id: row[0] || row[1], token: row[1].trim(), name: row[2], nickname: row[3],
-    class_level: row[4], teacher_whatsapp: row[6], schedule: row[7], teacher_name: row[8],
+    class_level: row[4], teacher_whatsapp: ADMIN_CONTACT.teacher_whatsapp, schedule: row[7], teacher_name: ADMIN_CONTACT.teacher_name,
     pin_changed: Boolean(row[13]) // kolom N, diisi saat wali mengganti PIN
   };
   if (!clientSheetId()) return { student: profile, scores: [] };

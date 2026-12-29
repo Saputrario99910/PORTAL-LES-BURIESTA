@@ -366,7 +366,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
                 Admin Panel · Speak Now English Course
               </h1>
               <p className="text-xs text-slate-500 font-medium truncate">
-                Pusat Kendali Akademik, Absensi & Keuangan SPP
+                Admin: Ibu Khalif Rahmi Riesta Fauzi (Mam Riesta)
               </p>
             </div>
           </div>
