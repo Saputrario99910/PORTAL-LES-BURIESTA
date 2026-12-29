@@ -89,7 +89,8 @@ function handlePushAction(action, data) {
 
 // Notifikasi tidak boleh menggagalkan penyimpanan data
 function sendPush(messages) {
-  if (typeof PUSH_CONFIG === "undefined" || !messages.length) return;
+  var sent = 0;
+  if (typeof PUSH_CONFIG === "undefined" || !messages.length) return sent;
   try {
     var gone = [];
     for (var i = 0; i < messages.length; i += 100) {
@@ -97,13 +98,17 @@ function sendPush(messages) {
         method: "post", contentType: "application/json", muteHttpExceptions: true,
         payload: JSON.stringify({ vapid: PUSH_CONFIG, messages: messages.slice(i, i + 100) })
       });
-      if (res.getResponseCode() === 200) gone = gone.concat(parseJson(res.getContentText()).gone || []);
-      else console.warn("Notifikasi gagal: " + res.getResponseCode());
+      if (res.getResponseCode() === 200) {
+        var answer = parseJson(res.getContentText());
+        sent += Number(answer.sent) || 0;
+        gone = gone.concat(answer.gone || []);
+      } else console.warn("Notifikasi gagal: " + res.getResponseCode());
     }
     if (gone.length) removeRows(function (r) { return gone.indexOf(r.endpoint) !== -1; });
   } catch (err) {
     console.warn("Notifikasi gagal: " + err);
   }
+  return sent;
 }
 
 function rupiah(n) {
@@ -138,10 +143,10 @@ function billEvents(before, after) {
 }
 
 function notifyParents(events) {
-  if (!events.length) return;
+  if (!events.length) return 0;
   var rows = pushRows().filter(function (r) { return r.role === "wali"; });
   var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Data Akun Siswa");
-  if (!rows.length || !sheet) return;
+  if (!rows.length || !sheet) return 0;
   var tokenOf = {}; // ID siswa di tagihan -> token akun
   sheet.getDataRange().getDisplayValues().slice(1).forEach(function (r) { tokenOf[r[0] || r[1]] = r[1].trim(); });
   var messages = [];
@@ -150,7 +155,44 @@ function notifyParents(events) {
       if (r.token && r.token === tokenOf[e.id]) messages.push({ subscription: r.subscription, title: e.title, body: e.body, url: "/" });
     });
   });
-  sendPush(messages);
+  return sendPush(messages);
+}
+
+/** Satu pengingat per anak untuk semua tagihan yang belum dibayar dan belum dikirimi bukti */
+function reminderEvents(bills, hasProof) {
+  var byStudent = {};
+  bills.forEach(function (b) {
+    var rest = Number(b.status === "cicilan" ? b.remaining_amount : b.amount) || 0;
+    if (b.status === "lunas" || rest <= 0 || hasProof(b)) return;
+    var e = byStudent[b.student_id] || (byStudent[b.student_id] = { id: b.student_id, name: b.student_name, total: 0, periods: [] });
+    e.total += rest;
+    if (e.periods.indexOf(b.billing_month) === -1) e.periods.push(b.billing_month);
+  });
+  return Object.keys(byStudent).map(function (id) {
+    var e = byStudent[id];
+    return { id: e.id, title: "Pengingat tagihan les", body: "Ananda " + e.name + ": " + rupiah(e.total) + " belum dibayar (" + e.periods.join(", ") + ")." };
+  });
+}
+
+// Tombol admin "Ingatkan Tagihan"
+function remindBills() {
+  var cache = CacheService.getScriptCache();
+  if (cache.get("remind")) return { status: "error", message: "Pengingat baru saja dikirim. Tunggu 5 menit." };
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var billSheet = ss.getSheetByName("Data Tagihan");
+  var accounts = ss.getSheetByName("Data Akun Siswa").getDataRange().getDisplayValues().slice(1);
+  var tokenOf = {};
+  accounts.forEach(function (r) { tokenOf[r[0] || r[1]] = r[1].trim(); });
+  var proofs = proofKeys();
+  var events = reminderEvents(billSheet ? readBills(billSheet) : [], function (b) {
+    return proofs[tokenOf[b.student_id] + "|" + nameKey(b.billing_month) + "|" + Number(b.amount)] === true;
+  });
+  var registered = {};
+  pushRows().forEach(function (r) { if (r.role === "wali") registered[r.token] = true; });
+  var reached = events.filter(function (e) { return registered[tokenOf[e.id]]; }).length;
+  var sent = notifyParents(events);
+  if (sent) cache.put("remind", "1", 300);
+  return { status: "success", students: events.length, reached: reached, sent: sent };
 }
 
 // Jalankan dari editor untuk mencari sebab notifikasi tidak muncul

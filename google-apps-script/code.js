@@ -395,7 +395,7 @@ function handleUploadAction(action, data) {
 // Aksi khusus admin/tutor. Password diisi di Script Properties: ADMIN_PASSWORD
 var ADMIN_ACTIONS = ["admin_login", "list_students", "get_scores", "save_scores", "add_material", "upload_photo", "absensi_baru",
   "catat_penilaian", "pembayaran_lunas", "catat_pembayaran", "get_billing", "save_billing",
-  "save_note", "get_attendance", "set_attendance"];
+  "save_note", "get_attendance", "set_attendance", "remind_bills"];
 
 // Mengembalikan pesan penolakan, atau null jika password benar
 function checkAdmin(data) {
@@ -440,6 +440,8 @@ function doPost(e) {
     if (action === "push_key" || action === "subscribe_push" || action === "unsubscribe_push") {
       return jsonResponse(handlePushAction(action, data));
     }
+
+    if (action === "remind_bills") return jsonResponse(remindBills());
 
     // AKUN SISWA (mode sementara selama Supabase belum tersedia)
     if (action === "list_students" || action === "list_names" || action === "verify_pin" || action === "update_pin") {

@@ -28,7 +28,7 @@ async function callSheet(action: string, data: Record<string, unknown>) {
     body: JSON.stringify({
       action,
       secret: googleSheetsWebhookSecret,
-      data: ['add_material', 'upload_photo', 'list_students', 'get_scores', 'save_scores', 'get_billing', 'save_billing', 'save_note', 'get_attendance', 'set_attendance'].includes(action)
+      data: ['add_material', 'upload_photo', 'list_students', 'get_scores', 'save_scores', 'get_billing', 'save_billing', 'save_note', 'get_attendance', 'set_attendance', 'remind_bills'].includes(action)
         ? { ...data, admin_password: getAdminPassword() }
         : data,
     }),
@@ -92,6 +92,10 @@ export async function pushRequest(
     access_key: data.token ? accessKeyFor(data.token) : undefined,
     admin_password: data.role === 'admin' ? getAdminPassword() : undefined,
   });
+}
+
+export async function remindBills(): Promise<{ students: number; reached: number; sent: number }> {
+  return callSheet('remind_bills', {});
 }
 
 /** Melempar Error jika password ditolak */
