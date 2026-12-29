@@ -16,7 +16,9 @@ function setupNotifikasi() {
   pingSupabase();
 }
 
+// Jadwal harian jam 7 pagi (dibuat oleh setupNotifikasi): terbitkan tagihan bulan ini, lalu ketuk Supabase
 function pingSupabase() {
+  try { ensureMonthlyBills(); } catch (err) { console.warn("Tagihan otomatis gagal: " + err); }
   if (typeof SUPABASE_CONFIG === "undefined") return;
   try {
     var res = UrlFetchApp.fetch(SUPABASE_CONFIG.url + "/rest/v1/students?select=id&limit=1", {
