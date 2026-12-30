@@ -16,7 +16,6 @@ export function billMessage(item: AdminPaymentVerification, all: AdminPaymentVer
       // Rincian hanya perlu jika ada lebih dari satu komponen
       ...(items.length > 1 ? items.map((i) => `- ${i.description}: ${rupiah(i.line_total)}`) : []),
       ...(paid > 0 ? [`- Sudah dibayar: ${rupiah(paid)}`] : []),
-      ...(b.upload_date?.startsWith('Jatuh tempo') ? [b.upload_date] : []),
     ].join('\n');
   });
 

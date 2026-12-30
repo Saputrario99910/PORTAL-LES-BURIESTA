@@ -39,7 +39,7 @@ function writeRule(sheet, rule) {
   if (rows.length) sheet.getRange(2, 1, rows.length, 2).setValues(rows);
   sheet.getRange(2, 4).setValue(JSON.stringify({
     id: String(rule.id), title: String(rule.title), billing_type: String(rule.billing_type),
-    default_amount: Number(rule.default_amount) || 0, due_day_of_month: Number(rule.due_day_of_month) || 10, active: true, auto: rule.auto === true, start: String(start),
+    default_amount: Number(rule.default_amount) || 0, active: true, auto: rule.auto === true, start: String(start),
     student_amounts: rule.student_amounts || {},
     extras: (rule.extras || []).map(function (e) {
       return { id: String(e.id), name: String(e.name).slice(0, 80), amount: Number(e.amount) || 0,
@@ -124,7 +124,7 @@ function planMonthlyBills(rule, students, bills, month, hasProof) {
       id: id, auto: true, student_id: s.id, student_name: s.name, nickname: s.name.split(" ")[0],
       student_class: s.class_level, billing_title: rule.title, billing_month: period, billing_type: "bulanan",
       amount: total, total_amount: total, paid_amount: 0, remaining_amount: total, line_items: items,
-      upload_date: "Jatuh tempo: " + rule.due_day_of_month + " " + period,
+      upload_date: "",
       proof_image_url: "", sender_bank: "Menunggu Pembayaran", sender_account_name: "-", status: "menunggu"
     };
     var same = old && ["student_name", "student_class", "billing_title", "upload_date", "amount", "line_items"]
@@ -151,7 +151,7 @@ function startAutoBillingOnce() {
   lock.waitLock(20000);
   try {
     var sheet = getLogSheet("Tarif SPP", FEE_HEADER);
-    var rule = readRule(sheet) || { id: "rec_spp", title: "SPP Bulanan", billing_type: "bulanan", default_amount: 0, due_day_of_month: 10 };
+    var rule = readRule(sheet) || { id: "rec_spp", title: "SPP Bulanan", billing_type: "bulanan", default_amount: 0 };
     if (!rule.auto) {
       rule.auto = true;
       rule.start = "2027-01";
@@ -219,7 +219,7 @@ function parentTuition(student) {
       return {
         id: b.id, student_id: id, title: b.billing_title, period: b.billing_month, amount: Number(b.amount) || 0,
         paid_amount: Number(b.paid_amount) || 0, remaining_amount: Number(b.remaining_amount) || 0,
-        due_date: String(b.upload_date || "").replace(/^Jatuh tempo:\s*/, ""), status: status,
+        status: status,
         line_items: b.line_items || []
       };
     })

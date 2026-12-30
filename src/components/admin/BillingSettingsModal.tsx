@@ -16,7 +16,6 @@ interface BillingSettingsModalProps {
     amount: number;
     billingMonth: string;
     targetStudentId: 'all' | string;
-    dueDate: string;
     lineItems?: InvoiceLineItem[];
   }) => void;
 }
@@ -39,7 +38,6 @@ export const BillingSettingsModal: React.FC<BillingSettingsModalProps> = ({
       title: 'SPP Reguler Bulanan',
       billing_type: 'bulanan',
       default_amount: 0,
-      due_day_of_month: 10,
       active: true,
     }
   );
@@ -49,7 +47,6 @@ export const BillingSettingsModal: React.FC<BillingSettingsModalProps> = ({
   const [customTitle, setCustomTitle] = useState<string>('SPP Reguler');
   const [customType, setCustomType] = useState<'bulanan' | 'per_pertemuan' | 'lainnya'>('bulanan');
   const [customMonth, setCustomMonth] = useState<string>(thisMonth);
-  const [customDueDate, setCustomDueDate] = useState<string>(`10 ${thisMonth}`);
   const [targetStudentId, setTargetStudentId] = useState<'all' | string>('all'); // 'all', 'class:<nama>', atau ID siswa
   const [targetClass, setTargetClass] = useState<string>('');
   const classNames: string[] = Array.from(new Set(students.map((s) => s.class_level)));
@@ -154,7 +151,6 @@ export const BillingSettingsModal: React.FC<BillingSettingsModalProps> = ({
       amount: totalInvoiceAmount,
       billingMonth: customMonth,
       targetStudentId,
-      dueDate: customDueDate,
       lineItems,
     });
   };
@@ -243,7 +239,7 @@ export const BillingSettingsModal: React.FC<BillingSettingsModalProps> = ({
                   />
                 </div>
 
-                <div>
+                <div className="sm:col-span-2">
                   <label className="block text-xs font-bold text-slate-700 mb-1">
                     Bulan / Periode
                   </label>
@@ -252,20 +248,6 @@ export const BillingSettingsModal: React.FC<BillingSettingsModalProps> = ({
                     value={customMonth}
                     onChange={(e) => setCustomMonth(e.target.value)}
                     placeholder="Contoh: Desember 2024"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:border-blue-900 outline-hidden"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Jatuh Tempo Pembayaran
-                  </label>
-                  <input
-                    type="text"
-                    value={customDueDate}
-                    onChange={(e) => setCustomDueDate(e.target.value)}
-                    placeholder="Contoh: 10 Desember 2024"
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:border-blue-900 outline-hidden"
                     required
                   />

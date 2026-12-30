@@ -48,7 +48,6 @@ export interface RecurringBillingRule {
   default_amount: number;
   class_amounts?: Record<string, number>; // SPP per kelas
   student_amounts?: Record<string, number>; // SPP per anak yang diubah di web
-  due_day_of_month: number;
   active: boolean;
   auto?: boolean; // tagihan bulanan dibuat sendiri oleh server
   start?: string; // bulan pertama tagihan otomatis, "yyyy-MM"

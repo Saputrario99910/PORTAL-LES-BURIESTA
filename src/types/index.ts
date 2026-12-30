@@ -84,7 +84,6 @@ export interface TuitionRecord {
   total_amount?: number; // Snapshot total dinamis dari line items
   paid_amount?: number; // Nominal yang sudah dibayarkan (untuk cicilan)
   remaining_amount?: number; // Sisa kekurangan tagihan
-  due_date: string;
   status: TuitionStatus;
   payment_date?: string;
   payment_method?: string;
@@ -99,7 +98,6 @@ export interface RecurringBillingConfig {
   billing_type: 'bulanan' | 'per_pertemuan';
   title: string;
   default_amount: number;
-  due_day_of_month: number; // tanggal jatuh tempo (misal tgl 10)
   auto_generate: boolean;
 }
 

@@ -440,9 +440,6 @@ export const TuitionTab: React.FC<TuitionTabProps> = ({
                   <span className="text-2xl sm:text-3xl font-black text-blue-950 font-mono">
                     {formatRupiah(isCicilan ? remaining : (rec.total_amount || rec.amount))}
                   </span>
-                  <span className="text-xs text-slate-500 block mt-0.5">
-                    Jatuh tempo: {rec.due_date || 'Batas tgl 10 setiap bulannya'}
-                  </span>
                 </div>
 
                 {/* Tombol Aksi Pembayaran */}

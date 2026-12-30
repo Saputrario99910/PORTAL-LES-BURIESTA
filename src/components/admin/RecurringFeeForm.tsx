@@ -146,24 +146,10 @@ export const RecurringFeeForm: React.FC<Props> = ({ rule, students, payments, on
         </span>
       </label>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-bold text-slate-700">
-        <label className="space-y-1">
-          <span className="block">Nama tagihan</span>
-          <input className={`${input} w-full`} required value={rule.title} onChange={(e) => onChange({ ...rule, title: e.target.value })} />
-        </label>
-        <label className="space-y-1">
-          <span className="block">Jatuh tempo tiap tanggal</span>
-          <input
-            className={`${input} w-24`}
-            type="number"
-            min={1}
-            max={28}
-            required
-            value={rule.due_day_of_month}
-            onChange={(e) => onChange({ ...rule, due_day_of_month: Number(e.target.value) || 10 })}
-          />
-        </label>
-      </div>
+      <label className="block space-y-1 text-xs font-bold text-slate-700">
+        <span className="block">Nama tagihan</span>
+        <input className={`${input} w-full`} required value={rule.title} onChange={(e) => onChange({ ...rule, title: e.target.value })} />
+      </label>
 
       {classNames.length === 0 && <p className="text-xs text-slate-500">Belum ada siswa.</p>}
       {classNames.map((name) => {

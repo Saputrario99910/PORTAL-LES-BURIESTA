@@ -215,7 +215,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
     amount: number;
     billingMonth: string;
     targetStudentId: 'all' | string;
-    dueDate: string;
     lineItems?: InvoiceLineItem[];
   }) => {
     const targetStudents =
@@ -241,7 +240,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
       paid_amount: 0,
       remaining_amount: billData.amount,
       line_items: billData.lineItems || [],
-      upload_date: `Jatuh tempo: ${billData.dueDate}`,
+      upload_date: '',
       proof_image_url: '',
       sender_bank: 'Menunggu Pembayaran',
       sender_account_name: '-',
@@ -644,10 +643,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
                 </div>
               </div>
 
-              <div className="mt-4 pt-3 border-t border-blue-100 flex items-center justify-between text-xs">
-                <span className="text-slate-600 font-medium">
-                  Jatuh tempo: Tgl {billingRules[0]?.due_day_of_month || '-'}
-                </span>
+              <div className="mt-4 pt-3 border-t border-blue-100 flex items-center justify-end text-xs">
                 <button
                   type="button"
                   onClick={() => setShowBillingModal(true)}
