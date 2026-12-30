@@ -15,6 +15,7 @@ import { useSpreadsheetAuth, getCachedStudents, getMyStudents, saveMyStudents, c
 import { isPushActive, unsubscribeUserFromPush } from './lib/pushNotification.ts';
 import { Student, TuitionRecord, InstitutionConfig, UnitExamResult, AttendanceRecord } from './types/index.ts';
 import { StudentProfileHeader } from './components/StudentProfileHeader.tsx';
+import { BillReminder } from './components/BillReminder.tsx';
 import { TabNavigation, ActiveTabType } from './components/TabNavigation.tsx';
 import { PinLockScreen } from './components/PinLockScreen.tsx';
 import { biometricSupported, hasBiometricRegistered, registerBiometric } from './lib/appLock.ts';
@@ -546,6 +547,16 @@ export default function App() {
             <span className="block text-sm font-semibold text-amber-900">Ketuk di sini untuk membuat PIN sendiri.</span>
           </button>
         )}
+
+        <BillReminder
+          key={currentStudent.id}
+          studentId={currentStudent.id}
+          records={shownTuition}
+          onOpen={() => {
+            handleChangeTab('tuition');
+            setTimeout(() => document.getElementById('tab-content-area')?.scrollIntoView({ behavior: 'smooth' }), 100);
+          }}
+        />
 
         {/* Sorotan utama: logo lembaga */}
         <div className="rise bg-white rounded-[2rem] shadow-xl overflow-hidden text-center">
