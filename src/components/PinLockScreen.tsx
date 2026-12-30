@@ -206,12 +206,9 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
                 className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-3 text-base font-bold text-[#0f1447] focus:border-[#0f1447] focus:outline-none appearance-none cursor-pointer pr-8"
               >
                 {classOptions.map((cls) => {
-                  const studentCount = list.filter(
-                    (s) => s.class_name === cls || s.class_level === cls
-                  ).length;
                   return (
                     <option key={cls} value={cls}>
-                      {cls} ({studentCount} Siswa)
+                      {cls}
                     </option>
                   );
                 })}

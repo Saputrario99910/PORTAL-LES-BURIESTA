@@ -102,7 +102,7 @@ export const InstallPwaPromptModal: React.FC = () => {
 
           <div className="flex-1">
             <span className="text-[10px] font-black tracking-wider uppercase bg-amber-400 text-blue-950 px-2 py-0.5 rounded-full">
-              Resmi & Gratis
+              Gratis
             </span>
             <h4 className="text-base font-extrabold text-white mt-1 leading-snug">
               Pasang Aplikasi di Layar HP
@@ -123,7 +123,7 @@ export const InstallPwaPromptModal: React.FC = () => {
                 className="w-full py-2.5 px-4 bg-amber-400 hover:bg-amber-300 active:bg-amber-500 text-blue-950 font-black text-sm rounded-xl shadow-lg flex items-center justify-center gap-2 active:scale-98 transition-all"
               >
                 <Download className="w-4 h-4 stroke-[2.5]" />
-                <span>Pasang Sekarang (1-Klik)</span>
+                <span>Pasang Sekarang</span>
               </button>
 
               {showAndroidManualTip && (

@@ -247,7 +247,7 @@ export const BillingSettingsModal: React.FC<BillingSettingsModalProps> = ({
                     type="text"
                     value={customMonth}
                     onChange={(e) => setCustomMonth(e.target.value)}
-                    placeholder="Contoh: Desember 2024"
+                    placeholder="Contoh: Januari 2027"
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:border-blue-900 outline-hidden"
                     required
                   />
@@ -264,7 +264,7 @@ export const BillingSettingsModal: React.FC<BillingSettingsModalProps> = ({
                       }}
                       className="mt-1 w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:border-blue-900 outline-hidden bg-white"
                     >
-                      <option value="">📢 SEMUA kelas ({students.length} siswa)</option>
+                      <option value="">📢 SEMUA kelas</option>
                       {classNames.map((name) => (
                         <option key={name} value={name}>
                           {name}
@@ -281,7 +281,7 @@ export const BillingSettingsModal: React.FC<BillingSettingsModalProps> = ({
                         className="mt-1 w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:border-blue-900 outline-hidden bg-white"
                       >
                         <option value={`class:${targetClass}`}>
-                          Semua siswa kelas ini ({students.filter((s) => s.class_level === targetClass).length})
+                          Semua siswa kelas ini
                         </option>
                         {students
                           .filter((s) => s.class_level === targetClass)

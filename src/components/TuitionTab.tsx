@@ -256,7 +256,7 @@ export const TuitionTab: React.FC<TuitionTabProps> = ({
 
     onUpdateRecord(updated);
     setPaymentSuccessMessage(
-      `Terima kasih! Konfirmasi transfer untuk iuran ${selectedRecordForPayment.period} berhasil dikirim dan akan segera diverifikasi pengajar.`
+      `Terima kasih! Konfirmasi transfer untuk iuran ${selectedRecordForPayment.period} berhasil dikirim dan akan segera diperiksa Mam Riesta.`
     );
   };
 
@@ -498,7 +498,7 @@ export const TuitionTab: React.FC<TuitionTabProps> = ({
         <div className="flex items-center gap-2 mb-3">
           <CreditCard className="w-6 h-6 text-blue-900 shrink-0" />
           <h4 className="text-lg sm:text-xl font-extrabold text-slate-900">
-            Nomor Rekening Resmi Pembayaran SPP
+            Nomor Rekening Pembayaran SPP
           </h4>
         </div>
         <p className="text-sm text-slate-700 font-medium mb-4">

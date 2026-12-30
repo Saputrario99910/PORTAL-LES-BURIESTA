@@ -159,7 +159,7 @@ export const RecurringFeeForm: React.FC<Props> = ({ rule, students, payments, on
           <details key={name} className="border border-slate-200 rounded-2xl">
             <summary className="p-3.5 flex items-center justify-between gap-2 cursor-pointer list-none">
               <span className="text-sm font-black text-slate-900">
-                {name} <span className="text-xs text-slate-500">({list.length} siswa)</span>
+                {name}
               </span>
               <span className="flex items-center gap-2 text-xs font-bold">
                 {empty > 0 && <span className="text-rose-700">{empty} belum ada SPP</span>}

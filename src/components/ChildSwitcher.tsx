@@ -234,7 +234,7 @@ export const ChildSwitcher: React.FC<ChildSwitcherProps> = ({
                     required
                   />
                   <span className="text-[11px] text-slate-500 font-medium block mt-0.5">
-                    Hanya perlu diverifikasi 1x, setelah itu tersimpan di sesi HP ini.
+                    PIN cukup dimasukkan sekali di HP ini.
                   </span>
                 </div>
 
@@ -315,7 +315,7 @@ export const ChildSwitcher: React.FC<ChildSwitcherProps> = ({
                     className="w-full py-2.5 px-3 rounded-xl border-2 border-dashed border-slate-300 hover:border-blue-900 hover:bg-blue-50/50 text-slate-700 hover:text-blue-900 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors"
                   >
                     <Plus className="w-4 h-4 text-blue-900" />
-                    <span>+ Hubungkan Profil Anak Lain (Input PIN 1x)</span>
+                    <span>+ Hubungkan Profil Anak Lain</span>
                   </button>
                 )}
               </div>
