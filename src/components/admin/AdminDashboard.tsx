@@ -18,10 +18,12 @@ import { getCachedStudents, useSpreadsheetAuth } from '../../services/sheetsAuth
 import { billMessage } from './billMessage.ts';
 import { AdminNotifButton } from './AdminNotifButton.tsx';
 import { RemindBillsButton } from './RemindBillsButton.tsx';
+import { RecapModal } from './RecapModal.tsx';
 import { useBillingStore } from './useBillingStore.ts';
 import { GuideTour } from '../GuideTour.tsx';
 import { adminTourSteps } from '../../data/tourSteps.ts';
 import {
+  FileText,
   CheckCircle2,
   Clock,
   Eye,
@@ -63,6 +65,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
   const [selectedProofPayment, setSelectedProofPayment] = useState<AdminPaymentVerification | null>(null);
   const [selectedPartialPayment, setSelectedPartialPayment] = useState<AdminPaymentVerification | null>(null);
   const [showBillingModal, setShowBillingModal] = useState<boolean>(false);
+  const [showRecap, setShowRecap] = useState(false);
   const [showUploadModal, setShowUploadModal] = useState<boolean>(false);
   
   // Modal Khusus Sesi Mengajar & Penilaian Per Kelas
@@ -389,6 +392,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
           <nav aria-label="Navigasi Admin" className="flex flex-wrap items-center gap-2">
             {useSpreadsheetAuth && <AdminNotifButton />}
             {useSpreadsheetAuth && <RemindBillsButton />}
+            <button
+              type="button"
+              onClick={() => setShowRecap(true)}
+              className="inline-flex items-center gap-1.5 min-h-10 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold transition-colors"
+            >
+              <FileText className="w-4 h-4" />
+              <span>Rekap Bulanan</span>
+            </button>
             <button data-tour="billing-settings"
               type="button"
               onClick={() => setShowBillingModal(true)}
@@ -985,6 +996,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
           onCreateCustomBill={handleCreateCustomBill}
         />
       )}
+
+      {showRecap && <RecapModal payments={payments} onClose={() => setShowRecap(false)} />}
 
       {/* Modal Upload Galeri Kegiatan */}
       {showUploadModal && (
