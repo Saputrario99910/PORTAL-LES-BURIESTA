@@ -4,7 +4,7 @@ import {
   RecurringBillingRule,
   initialRecurringBillingRules,
 } from '../../data/adminMockData.ts';
-import { fetchBilling, saveBilling, useSpreadsheetAuth } from '../../services/sheetsAuth.ts';
+import { deleteBill, fetchBilling, saveBilling, useSpreadsheetAuth } from '../../services/sheetsAuth.ts';
 
 const BILLS_KEY = 'rbe_admin_payments';
 const RULE_KEY = 'rbe_admin_billing_rule';
@@ -45,7 +45,7 @@ export function useBillingStore() {
       const byId = new Map(server.bills.map((b) => [b.id, b]));
       // Catatan perangkat menang hanya jika belum pernah sampai ke spreadsheet
       local.forEach((b) => {
-        if (pending.has(b.id) || !byId.has(b.id)) byId.set(b.id, b);
+        if (pending.has(b.id)) byId.set(b.id, b);
       });
       setPayments([...byId.values()].reverse());
       if (server.rule) setBillingRules([server.rule]);
@@ -91,7 +91,16 @@ export function useBillingStore() {
 
   const retrySave = () => setRetry((n) => n + 1);
 
+  const removeBill = async (id: string) => {
+    if (useSpreadsheetAuth) await deleteBill(id);
+    saved.current.delete(id);
+    const left = readLocal<string[]>(PENDING_KEY, []).filter((x) => x !== id);
+    localStorage.setItem(PENDING_KEY, JSON.stringify(left));
+    setPayments((prev) => prev.filter((b) => b.id !== id));
+  };
+
   return {
+    removeBill,
     payments,
     setPayments,
     billingRules,

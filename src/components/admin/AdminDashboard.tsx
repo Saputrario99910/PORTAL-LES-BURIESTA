@@ -44,6 +44,7 @@ import {
   Calendar,
   Sparkles,
   ChevronRight,
+  Trash2,
 } from 'lucide-react';
 
 interface AdminDashboardProps {
@@ -53,8 +54,8 @@ interface AdminDashboardProps {
 
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }) => {
   // Tagihan dan tarif SPP disimpan di spreadsheet portal (cadangan di perangkat ini)
-  const { payments, setPayments, billingRules, setBillingRules, billingState, reloadBilling, billingUnsaved, retrySave } = useBillingStore();
-  const [activeFilter, setActiveFilter] = useState<'menunggu' | 'lunas' | 'cicilan' | 'semua'>('semua');
+  const { payments, setPayments, billingRules, setBillingRules, billingState, reloadBilling, billingUnsaved, retrySave, removeBill } = useBillingStore();
+  const [activeFilter, setActiveFilter] = useState<'belum' | 'lunas' | 'cicilan' | 'semua'>('semua');
   const [selectedClassFilter, setSelectedClassFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   
@@ -132,6 +133,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
     });
 
     showToast(`Pembayaran ${targetItem.student_name} (${targetItem.billing_month}) berhasil diverifikasi Lunas!`);
+  };
+
+  const handleDeleteBill = async (item: AdminPaymentVerification) => {
+    const label = `${item.billing_title || 'SPP'} (${item.billing_month}) ${formatRupiah(item.amount)} untuk ${item.student_name}`;
+    if (!window.confirm(`Hapus tagihan ${label}? Tagihan hilang juga dari web wali dan tidak bisa dikembalikan.`)) return;
+    try {
+      await removeBill(item.id);
+      showToast('Tagihan dihapus.');
+    } catch (e) {
+      console.warn('Gagal menghapus tagihan:', e);
+      showToast('Gagal menghapus tagihan. Periksa internet lalu coba lagi.');
+    }
   };
 
   // 2. Simpan Pembayaran Cicilan / Angsuran Baru
@@ -288,7 +301,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
   // Filter Data Pembayaran (Mendukung Filter per Rombel Kelas & Filter Status)
   const filteredPayments = payments.filter((item) => {
     const matchesFilter =
-      activeFilter === 'semua' ? true : item.status === activeFilter;
+      activeFilter === 'semua' ? true
+      : activeFilter === 'belum' ? item.status !== 'lunas'
+      : item.status === activeFilter;
     const matchesClass =
       selectedClassFilter === 'all'
         ? true
@@ -731,15 +746,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
               </button>
               <button
                 type="button"
-                onClick={() => setActiveFilter('menunggu')}
+                onClick={() => setActiveFilter('belum')}
                 className={`px-3 py-1.5 rounded-xl font-extrabold text-xs flex items-center gap-1.5 transition-all ${
-                  activeFilter === 'menunggu'
+                  activeFilter === 'belum'
                     ? 'bg-amber-500 text-slate-950 shadow-xs'
                     : 'bg-amber-50 text-amber-900 hover:bg-amber-100 border border-amber-200'
                 }`}
               >
                 <Clock className="w-3.5 h-3.5" />
-                <span>Menunggu ({waitingCount})</span>
+                <span>Belum Lunas ({payments.length - verifiedCount})</span>
               </button>
               <button
                 type="button"
@@ -896,6 +911,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPortal }
                                 <span>Lunas</span>
                               </button>
                             </>
+                          )}
+
+                          {/* Tagihan otomatis akan dibuat ulang, jadi tidak bisa dihapus */}
+                          {!item.auto && (
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteBill(item)}
+                              className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700"
+                              title="Hapus Tagihan"
+                              aria-label={`Hapus tagihan ${item.student_name}`}
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
                           )}
 
                           <button

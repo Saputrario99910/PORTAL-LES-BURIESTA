@@ -48,7 +48,7 @@ function writeRule(sheet, rule) {
   }));
 }
 
-// Tagihan dengan ID sama ditimpa, sisanya ditambahkan. Tidak ada yang dihapus.
+// Tagihan dengan ID sama ditimpa, sisanya ditambahkan.
 function upsertBills(sheet, bills) {
   var rowOf = {};
   sheet.getDataRange().getDisplayValues().forEach(function (r, i) { if (i) rowOf[r[0]] = i + 1; });
@@ -253,6 +253,12 @@ function handleBillingAction(action, data) {
   try {
     var billSheet = getLogSheet("Data Tagihan", BILL_HEADER);
     var feeSheet = getLogSheet("Tarif SPP", FEE_HEADER);
+    if (action === "delete_bill") {
+      var ids = billSheet.getDataRange().getDisplayValues().map(function (r) { return r[0]; });
+      var at = ids.indexOf(String(data.id), 1); // baris 0 judul kolom
+      if (at > 0) billSheet.deleteRow(at + 1);
+      return { status: "success" };
+    }
     if (action === "save_billing") {
       if (Array.isArray(data.bills)) {
         events = billEvents(readBills(billSheet), data.bills.filter(Boolean));

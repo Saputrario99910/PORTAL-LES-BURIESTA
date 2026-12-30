@@ -1,6 +1,7 @@
 import { InvoiceLineItem } from '../types/index.ts';
 
 export interface AdminPaymentVerification {
+  auto?: boolean; // dibuat oleh tagihan otomatis
   id: string;
   student_id: string;
   student_name: string;

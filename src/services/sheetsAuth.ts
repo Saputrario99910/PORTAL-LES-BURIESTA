@@ -28,7 +28,7 @@ async function callSheet(action: string, data: Record<string, unknown>) {
     body: JSON.stringify({
       action,
       secret: googleSheetsWebhookSecret,
-      data: ['add_material', 'upload_photo', 'list_students', 'get_scores', 'save_scores', 'get_billing', 'save_billing', 'save_note', 'get_attendance', 'set_attendance', 'remind_bills'].includes(action)
+      data: ['add_material', 'upload_photo', 'list_students', 'get_scores', 'save_scores', 'get_billing', 'save_billing', 'delete_bill', 'save_note', 'get_attendance', 'set_attendance', 'remind_bills'].includes(action)
         ? { ...data, admin_password: getAdminPassword() }
         : data,
     }),
@@ -80,6 +80,10 @@ export async function fetchBilling(): Promise<{ bills: AdminPaymentVerification[
 
 export async function saveBilling(data: { bills?: AdminPaymentVerification[]; rule?: RecurringBillingRule }): Promise<void> {
   await callSheet('save_billing', data);
+}
+
+export async function deleteBill(id: string): Promise<void> {
+  await callSheet('delete_bill', { id });
 }
 
 /** Langganan notifikasi HP; peran admin ikut membawa password admin */
