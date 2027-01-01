@@ -7,6 +7,53 @@ function clientSheetId() {
   return typeof CLIENT_SHEET_ID === "string" ? CLIENT_SHEET_ID : "";
 }
 
+// Sesudah salinDataKlien() dijalankan, semua data dibaca dan ditulis di spreadsheet portal sendiri
+function dataSheets() {
+  return PropertiesService.getScriptProperties().getProperty("DATA_LOKAL")
+    ? SpreadsheetApp.getActiveSpreadsheet()
+    : SpreadsheetApp.openById(clientSheetId());
+}
+
+var DATA_TABS = ["DAFTAR KELAS", "SCORE SISWA", "SCORE"];
+
+// JALANKAN SEKALI dari editor: menyalin tab dari file klien, lalu memutus hubungannya
+function salinDataKlien() {
+  var props = PropertiesService.getScriptProperties();
+  if (props.getProperty("DATA_LOKAL")) {
+    Logger.log("Sudah pernah disalin. Data sekarang ada di spreadsheet portal.");
+    return;
+  }
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var source = SpreadsheetApp.openById(clientSheetId());
+    var target = SpreadsheetApp.getActiveSpreadsheet();
+    DATA_TABS.forEach(function (name) {
+      var from = source.getSheetByName(name);
+      if (!from) throw new Error("Tab '" + name + "' tidak ada di file klien.");
+      var old = target.getSheetByName(name);
+      if (old) target.deleteSheet(old); // sisa percobaan yang gagal
+      var copy = from.copyTo(target).setName(name);
+      var values = from.getDataRange().getValues(); // nilai saja, tanpa rumus
+      copy.getRange(1, 1, values.length, values[0].length).setValues(values);
+    });
+    var before = readBlocks(source, "DAFTAR KELAS").length;
+    var after = readBlocks(target, "DAFTAR KELAS").length;
+    if (before !== after) throw new Error("Jumlah siswa salinan (" + after + ") beda dengan aslinya (" + before + "). Belum diputus.");
+
+    // Tab cermin IMPORTRANGE lama tidak dipakai lagi
+    Object.keys(MIRROR_TABS).forEach(function (name) {
+      var mirror = target.getSheetByName(name);
+      if (mirror) target.deleteSheet(mirror);
+    });
+    props.setProperty("DATA_LOKAL", new Date().toISOString());
+    CacheService.getScriptCache().removeAll(["names2", "billsync"]);
+    Logger.log(after + " siswa disalin. Web sekarang hanya memakai spreadsheet portal.");
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 function nameKey(name) {
   return String(name || "").replace(/\s+/g, " ").trim().toLowerCase();
 }
@@ -79,7 +126,7 @@ function syncStudents() {
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
-    var client = readBlocks(SpreadsheetApp.openById(clientSheetId()), "DAFTAR KELAS");
+    var client = readBlocks(dataSheets(), "DAFTAR KELAS");
     var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Data Akun Siswa");
     var rows = sheet.getDataRange().getDisplayValues();
     var byName = {}, usedCodes = {};
@@ -165,7 +212,7 @@ function listNames() {
   var rows = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Data Akun Siswa").getDataRange().getDisplayValues().slice(1);
   var codes = {};
   rows.forEach(function (r) { if (r[1]) codes[nameKey(r[2])] = r[1].trim(); });
-  var names = readBlocks(SpreadsheetApp.openById(clientSheetId()), "DAFTAR KELAS")
+  var names = readBlocks(dataSheets(), "DAFTAR KELAS")
     .filter(function (s) { return codes[nameKey(s.name)]; })
     .map(function (s) { return { id: codes[nameKey(s.name)], token: codes[nameKey(s.name)], name: s.name, class_level: s.class_name,
       teacher_name: ADMIN_CONTACT.teacher_name, teacher_whatsapp: ADMIN_CONTACT.teacher_whatsapp }; });
@@ -182,7 +229,7 @@ function clientProfile(row) {
   };
   if (!clientSheetId()) return { student: profile, scores: [] };
 
-  var ss = SpreadsheetApp.openById(clientSheetId());
+  var ss = dataSheets();
   var key = nameKey(row[2]);
   var matches = function (s) { return nameKey(s.name) === key; };
   var entry = readBlocks(ss, "DAFTAR KELAS").filter(matches)[0];
@@ -218,7 +265,7 @@ function linkScoreTabs() {
 // JALANKAN SEKALI dari editor: memberi izin membaca spreadsheet klien dan membuat kode + PIN
 function setupKlien() {
   var count = syncStudents().length;
-  linkScoreTabs();
+  if (!PropertiesService.getScriptProperties().getProperty("DATA_LOKAL")) linkScoreTabs();
   buildScoreSummary();
   Logger.log(count + " siswa siap. Kode dan PIN ada di tab 'Data Akun Siswa'.");
 }

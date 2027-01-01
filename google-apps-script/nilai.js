@@ -152,7 +152,7 @@ function mergeScores(ss) {
 
 // Tab "Rekap Nilai" (hasil gabungan) dan "Samakan Nama" (yang perlu diisi manual)
 function buildScoreSummary() {
-  var merged = mergeScores(SpreadsheetApp.openById(clientSheetId()));
+  var merged = mergeScores(dataSheets());
   var ss = SpreadsheetApp.getActiveSpreadsheet();
 
   var rows = [["Nama Lengkap", "Kelas"]];
@@ -268,7 +268,7 @@ function saveNote(data) {
 
 function handleScoreAction(action, data) {
   if (action === "save_note") return saveNote(data);
-  var ss = SpreadsheetApp.openById(clientSheetId());
+  var ss = dataSheets();
   var className = String(data.class_name || "");
   var sheet = ss.getSheetByName("SCORE SISWA");
   var rows = scoreRows(sheet, className);

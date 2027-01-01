@@ -482,7 +482,7 @@ export const TuitionTab: React.FC<TuitionTabProps> = ({
                   {rec.status === 'lunas' && (
                     <div className="flex items-center gap-2 text-sm text-emerald-800 font-bold bg-emerald-50 px-3 py-2 rounded-xl border border-emerald-200">
                       <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
-                      <span>Lunas pada {rec.payment_date}</span>
+                      <span>{rec.payment_date ? `Lunas pada ${rec.payment_date}` : 'Lunas'}</span>
                     </div>
                   )}
                 </div>
@@ -502,7 +502,7 @@ export const TuitionTab: React.FC<TuitionTabProps> = ({
           </h4>
         </div>
         <p className="text-sm text-slate-700 font-medium mb-4">
-          Silakan transfer ke salah satu rekening di bawah ini. Cukup tekan tombol{' '}
+          Silakan transfer ke rekening di bawah ini. Cukup tekan tombol{' '}
           <strong className="text-slate-900">"Salin Nomor Rekening"</strong> lalu tempel di aplikasi m-Banking Anda.
         </p>
 

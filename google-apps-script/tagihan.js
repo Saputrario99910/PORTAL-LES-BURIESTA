@@ -199,6 +199,28 @@ function ensureMonthlyBills() {
   notifyParents(events); // di luar kunci: mengirim bisa memakan waktu
 }
 
+// Jalankan dari editor: siapa yang belum punya tagihan bulan ini, dan kenapa
+function cekTagihan() {
+  CacheService.getScriptCache().remove("billsync");
+  ensureMonthlyBills();
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var feeSheet = ss.getSheetByName("Tarif SPP");
+  var rule = feeSheet && readRule(feeSheet);
+  if (!rule || !rule.auto) return Logger.log("Tagihan otomatis MATI. Nyalakan di Pengaturan Tagihan / SPP.");
+  var month = Utilities.formatDate(new Date(), "Asia/Jakarta", "yyyy-MM");
+  var period = MONTH_NAMES[Number(month.split("-")[1]) - 1] + " " + month.split("-")[0];
+  var billSheet = ss.getSheetByName("Data Tagihan");
+  var billed = {};
+  (billSheet ? readBills(billSheet) : []).forEach(function (b) { if (b.billing_month === period) billed[b.student_id] = true; });
+  var students = syncStudents();
+  var missing = students.filter(function (s) { return !billed[s.id]; });
+  Logger.log(period + ": " + (students.length - missing.length) + " dari " + students.length + " siswa punya tagihan.");
+  missing.forEach(function (s) {
+    var total = monthlyItems(rule, s, month).length;
+    Logger.log("BELUM: " + s.name + " (" + s.class_level + ") - " + (total ? "belum dibuat" : "SPP kosong atau 0"));
+  });
+}
+
 // Tagihan milik satu anak untuk web wali. "menunggu" di admin berarti belum dibayar.
 function parentTuition(student) {
   var id = student.row[0] || student.row[1];

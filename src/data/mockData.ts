@@ -39,7 +39,14 @@ export const mockGalleryItems: GalleryItem[] = [];
 export const mockTuitionRecords: TuitionRecord[] = [];
 
 // Data Rekening Lembaga Les
-export const courseBankAccounts: BankAccount[] = [];
+export const courseBankAccounts: BankAccount[] = [
+  {
+    bank_name: 'BCA',
+    account_number: '0183283453',
+    account_holder: 'Khalif Rahmi Riesta Fauzi',
+    instructions: 'Setelah transfer, kirim buktinya lewat tombol Upload Bukti di atas.',
+  },
+];
 
 // Data Rencana Belajar (Legacy 4 Pertemuan kompatibel)
 export const mockLearningPlans: LearningPlanItem[] = [];

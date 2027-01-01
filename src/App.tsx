@@ -16,6 +16,8 @@ import { isPushActive, unsubscribeUserFromPush } from './lib/pushNotification.ts
 import { Student, TuitionRecord, InstitutionConfig, UnitExamResult, AttendanceRecord } from './types/index.ts';
 import { StudentProfileHeader } from './components/StudentProfileHeader.tsx';
 import { BillReminder } from './components/BillReminder.tsx';
+import { useNewBadges } from './lib/useNewBadges.ts';
+import { clearPrivateCache, readCache, writeCache } from './lib/deviceCache.ts';
 import { TabNavigation, ActiveTabType } from './components/TabNavigation.tsx';
 import { PinLockScreen } from './components/PinLockScreen.tsx';
 import { biometricSupported, hasBiometricRegistered, registerBiometric } from './lib/appLock.ts';
@@ -202,6 +204,7 @@ export default function App() {
   };
 
   const handleLogout = () => {
+    clearPrivateCache();
     if (typeof window !== 'undefined') {
       localStorage.removeItem(`rbe_auth_${currentStudent.id}`);
       // Keluar = semua anak di HP ini harus memasukkan PIN lagi
@@ -302,18 +305,25 @@ export default function App() {
     const nextIndex = tabOrder.indexOf(nextTab);
     // Jika nomor tab berikutnya lebih besar, geser dari kanan; jika lebih kecil, geser dari kiri
     setSlideDirection(nextIndex >= currentIndex ? 'right' : 'left');
+    markSeen(nextTab);
     setActiveTab(nextTab);
   };
 
+  const [recordsRetry, setRecordsRetry] = useState(0);
+
+  // Daftar isi tiap menu dari server, per anak, untuk balon "ada yang baru"
+  const [fresh, setFresh] = useState<Record<string, string[]>>({});
+  const noteFresh = (token: string, tab: string, ids: string[]) => setFresh((prev) => ({ ...prev, [`${token}:${tab}`]: ids }));
+
   // Materi pelajaran (opsional): menu hanya muncul jika ada isinya
-  const [materials, setMaterials] = useState<LessonMaterial[]>([]);
+  const [materials, setMaterials] = useState<LessonMaterial[] | null>(null);
   useEffect(() => {
     if (!useSpreadsheetAuth || !isAuthenticated) return;
     fetchMaterials()
       .then(setMaterials)
       .catch((e) => console.warn('Gagal memuat materi:', e));
-  }, [isAuthenticated]);
-  const classMaterials = materials.filter((m) => m.class_name === currentStudent.class_name);
+  }, [isAuthenticated, recordsRetry]);
+  const classMaterials = (materials || []).filter((m) => m.class_name === currentStudent.class_name);
 
   // Foto kegiatan asli dari Drive (mode spreadsheet)
   const [driveGallery, setDriveGallery] = useState<GalleryItem[]>([]);
@@ -321,8 +331,14 @@ export default function App() {
     setDriveGallery([]);
     if (!useSpreadsheetAuth || !isAuthenticated) return;
     let active = true;
+    setDriveGallery(readCache<GalleryItem[]>(`rbe_gallery_${currentStudent.token}`) || []);
     fetchGallery(currentStudent.token)
-      .then((items) => active && setDriveGallery(items))
+      .then((items) => {
+        if (!active) return;
+        setDriveGallery(items);
+        noteFresh(currentStudent.token, 'gallery', items.map((i) => i.id));
+        writeCache(`rbe_gallery_${currentStudent.token}`, items);
+      })
       .catch((e) => {
         // PIN sudah diganti di tempat lain: minta masuk lagi
         if (active && e.message === SESSION_EXPIRED) setIsAuthenticated(false);
@@ -331,7 +347,7 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, [isAuthenticated, currentStudent.token]);
+  }, [isAuthenticated, currentStudent.token, recordsRetry]);
 
   // Profil & nilai terbaru dari spreadsheet (mode spreadsheet)
   const [sheetResults, setSheetResults] = useState<UnitExamResult[]>([]);
@@ -343,6 +359,7 @@ export default function App() {
       .then(({ student, results }) => {
         if (!active) return;
         setSheetResults(results);
+        noteFresh(currentStudent.token, 'exam_results', results.map((r) => `${r.id}:${r.score}`));
         setCurrentStudent((prev) => ({ ...prev, ...student, avatar_url: prev.avatar_url }));
         setStudents((prev) => {
           const next = prev.map((s) => (s.token === student.token ? { ...s, ...student } : s));
@@ -357,27 +374,44 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, [isAuthenticated, currentStudent.token]);
+  }, [isAuthenticated, currentStudent.token, recordsRetry]);
 
   // Tagihan & absensi anak dari spreadsheet (mode spreadsheet). null = sedang dimuat
   const [records, setRecords] = useState<{ tuition: TuitionRecord[]; attendance: AttendanceRecord[] } | null>(null);
   const [recordsFailed, setRecordsFailed] = useState(false);
-  const [recordsRetry, setRecordsRetry] = useState(0);
   useEffect(() => {
-    setRecords(null);
     setRecordsFailed(false);
-    if (!useSpreadsheetAuth || !isAuthenticated) return;
+    if (!useSpreadsheetAuth || !isAuthenticated) return setRecords(null);
     let active = true;
+    // Tampilkan simpanan di HP dulu, lalu ganti dengan data terbaru
+    const saved = readCache<{ tuition: TuitionRecord[]; attendance: AttendanceRecord[] }>(`rbe_records_${currentStudent.token}`);
+    setRecords(saved);
     fetchMyRecords(currentStudent.token)
-      .then((data) => active && setRecords(data))
+      .then((data) => {
+        if (!active) return;
+        setRecords(data);
+        writeCache(`rbe_records_${currentStudent.token}`, data);
+        noteFresh(currentStudent.token, 'attendance', data.attendance.map((a) => `${a.id}:${a.status}`));
+      })
       .catch((e) => {
         if (active && e.message === SESSION_EXPIRED) setIsAuthenticated(false);
-        else if (active) setRecordsFailed(true);
+        else if (active && !saved) setRecordsFailed(true);
       });
     return () => {
       active = false;
     };
   }, [isAuthenticated, currentStudent.token, recordsRetry]);
+
+  // Aplikasi yang lama di latar belakang: ambil ulang saat dibuka lagi, agar tagihan baru muncul
+  useEffect(() => {
+    let hiddenAt = 0;
+    const onChange = () => {
+      if (document.hidden) hiddenAt = Date.now();
+      else if (hiddenAt && Date.now() - hiddenAt > 60_000) setRecordsRetry((n) => n + 1);
+    };
+    document.addEventListener('visibilitychange', onChange);
+    return () => document.removeEventListener('visibilitychange', onChange);
+  }, []);
 
   // State Status Pembayaran Iuran
   const [tuitionRecords, setTuitionRecords] = useState<TuitionRecord[]>(() => {
@@ -431,7 +465,13 @@ export default function App() {
   };
 
   const shownTuition = useSpreadsheetAuth ? records?.tuition || [] : tuitionRecords;
-  const unpaidCount = shownTuition.filter((t) => t.status === 'belum').length;
+  const { counts: newCounts, markSeen } = useNewBadges(currentStudent.token, {
+    attendance: fresh[`${currentStudent.token}:attendance`],
+    exam_results: fresh[`${currentStudent.token}:exam_results`],
+    learning_plan: materials && classMaterials.map((m) => `${m.date}:${m.title}`),
+    gallery: fresh[`${currentStudent.token}:gallery`],
+  });
+  const unpaidCount = shownTuition.filter((t) => t.status === 'belum' || t.status === 'cicilan').length;
 
   // Rute admin & tutor (tidak tersedia di build web wali)
   if (AdminArea && (APP_MODE === 'admin' || currentPath === '/admin' || currentPath === '/tutor')) {
@@ -600,6 +640,7 @@ export default function App() {
             activeTab={activeTab}
             onChangeTab={handleChangeTab}
             unpaidCount={unpaidCount}
+            newCounts={newCounts}
             showLessons={classMaterials.length > 0}
           />
         </section>

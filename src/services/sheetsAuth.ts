@@ -249,6 +249,7 @@ export async function fetchGallery(token: string): Promise<GalleryItem[]> {
     date: p.date,
     caption: p.caption,
     category: 'Kegiatan Kelas',
-    image_url: `https://drive.google.com/thumbnail?id=${encodeURIComponent(p.file_id)}&sz=w1600`,
+    image_url: `https://drive.google.com/thumbnail?id=${encodeURIComponent(p.file_id)}&sz=w800`,
+    photos: [`https://drive.google.com/thumbnail?id=${encodeURIComponent(p.file_id)}&sz=w1600`],
   }));
 }

@@ -14,6 +14,7 @@ interface TabNavigationProps {
   onChangeTab: (tab: ActiveTabType) => void;
   unpaidCount: number;
   showLessons: boolean;
+  newCounts: Partial<Record<ActiveTabType, number>>;
 }
 
 export const TabNavigation: React.FC<TabNavigationProps> = ({
@@ -21,6 +22,7 @@ export const TabNavigation: React.FC<TabNavigationProps> = ({
   onChangeTab,
   unpaidCount,
   showLessons,
+  newCounts,
 }) => {
   const tabs = [
     {
@@ -57,11 +59,13 @@ export const TabNavigation: React.FC<TabNavigationProps> = ({
       desc: 'Tagihan les',
       color: 'from-rose-400 to-rose-600',
       icon: WalletCards,
-      badge: unpaidCount > 0 ? unpaidCount : undefined,
     },
   ];
 
-  const visibleTabs = tabs.filter((t) => t.id !== 'learning_plan' || showLessons);
+  // Balon merah: SPP menghitung yang belum dibayar, menu lain menghitung yang baru
+  const visibleTabs = tabs
+    .filter((t) => t.id !== 'learning_plan' || showLessons)
+    .map((t) => ({ ...t, badge: (t.id === 'tuition' ? unpaidCount : newCounts[t.id]) || 0 }));
 
   // Helper fungsi untuk menggulir halaman tepat ke awal konten tab baru
   const handleTabClick = (tabId: ActiveTabType) => {
@@ -111,7 +115,7 @@ export const TabNavigation: React.FC<TabNavigationProps> = ({
                 <span className="block text-base font-extrabold text-[#0f1447] leading-tight">{tab.title}</span>
                 <span className="block text-xs font-medium text-slate-600">{tab.desc}</span>
               </span>
-              {tab.badge && (
+              {tab.badge > 0 && (
                 <span className="absolute -top-2 -right-1 bg-rose-600 text-white text-xs font-black px-2 py-0.5 rounded-full">
                   {tab.badge}
                 </span>
@@ -149,8 +153,10 @@ export const TabNavigation: React.FC<TabNavigationProps> = ({
                       isActive ? 'stroke-[2.5] text-blue-900' : ''
                     }`}
                   />
-                  {tab.badge && (
-                    <span className="absolute -top-1 -right-2 w-2.5 h-2.5 bg-rose-500 rounded-full ring-2 ring-white" />
+                  {tab.badge > 0 && (
+                    <span className="absolute -top-2 -right-3 min-w-5 h-5 px-1 flex items-center justify-center bg-rose-600 text-white text-[11px] font-black leading-none rounded-full ring-2 ring-white">
+                      {tab.badge > 9 ? '9+' : tab.badge}
+                    </span>
                   )}
                 </div>
                 <span className="text-xs truncate mt-0.5 font-bold">
